@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+
+# Build & Framework artifacts
+dist/
+.astro/
+.wrangler/
+.emdash/types.ts
+emdash-env.d.ts
+worker-configuration.d.ts
+
+# Local EmDash SQLite & uploads (if used locally)
+data.db
+data.db-shm
+data.db-wal
+uploads/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+.dev.vars
+
+# Scratch & tooling
+.superpowers/
+.taste-skill/
+coverage/
+*.log
+.DS_Store
+Thumbs.db

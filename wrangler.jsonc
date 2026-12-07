@@ -1,0 +1,46 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "aidesign-uz",
+  "main": "./src/worker.ts",
+  "compatibility_date": "2026-12-08",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "aidesign-uz"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "aidesign-uz-media"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "EMDASH_ROOMS",
+        "class_name": "EmDashRoom"
+      }
+    ]
+  },
+  "exports": {
+    "EmDashRoom": {
+      "type": "durable-object",
+      "storage": "sqlite"
+    }
+  },
+  "triggers": {
+    "crons": ["* * * * *"]
+  }
+  // Cutover note: After aidesign.uz DNS moves to Cloudflare, add:
+  // "vars": { "EMDASH_SITE_URL": "https://aidesign.uz" }
+  // and bind custom domain route aidesign.uz. Omit on workers.dev staging so
+  // EmDash WebAuthn passkeys bind cleanly to the staging origin.
+}
