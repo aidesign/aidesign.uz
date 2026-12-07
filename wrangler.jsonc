@@ -45,9 +45,8 @@
   },
   "triggers": {
     "crons": ["* * * * *"]
+  },
+  "vars": {
+    "EMDASH_SITE_URL": "https://aidesign.uz"
   }
-  // Cutover note: After aidesign.uz DNS moves to Cloudflare, add:
-  // "vars": { "EMDASH_SITE_URL": "https://aidesign.uz" }
-  // and bind custom domain route aidesign.uz. Omit on workers.dev staging so
-  // EmDash WebAuthn passkeys bind cleanly to the staging origin.
 }

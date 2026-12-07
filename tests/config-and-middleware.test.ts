@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { applySecurityHeaders } from "../src/middleware";
+import { applySecurityHeaders, getCanonicalRedirectUrl } from "../src/middleware";
 
 function stripJsonComments(input: string): string {
   return input
@@ -11,7 +11,7 @@ function stripJsonComments(input: string): string {
 }
 
 describe("Cloudflare, EmDash & Astro configuration", () => {
-  it("configures wrangler.jsonc with D1, R2, Durable Objects, observability, cron, and no staging-breaking EMDASH_SITE_URL", () => {
+  it("configures wrangler.jsonc with D1, R2, KV, Durable Objects, observability, cron, and canonical EMDASH_SITE_URL", () => {
     const raw = readFileSync(resolve("wrangler.jsonc"), "utf8");
     const cfg = JSON.parse(stripJsonComments(raw));
 
@@ -30,7 +30,7 @@ describe("Cloudflare, EmDash & Astro configuration", () => {
       class_name: "EmDashRoom",
     });
     expect(cfg.triggers?.crons).toContain("* * * * *");
-    expect(cfg.vars?.EMDASH_SITE_URL).toBeUndefined();
+    expect(cfg.vars?.EMDASH_SITE_URL).toBe("https://aidesign.uz");
   });
 
   it("configures astro.config.mjs with unprefixed defaultLocale uz, trilingual locales, cacheCloudflare, rest-param routeRules (no /** globs), Tailwind v4, React, and EmDash", () => {
@@ -73,5 +73,17 @@ describe("Security header middleware", () => {
     applySecurityHeaders("/_emdash/admin", headers);
     expect(headers.get("X-Frame-Options")).toBeNull();
     expect(headers.get("Permissions-Policy")).toBeNull();
+  });
+
+  it("forces no-store cache headers on 5xx responses and redirects www.aidesign.uz to apex", () => {
+    const headers = new Headers();
+    applySecurityHeaders("/", headers, 503);
+    expect(headers.get("Cache-Control")).toBe("no-store");
+    expect(headers.get("Cloudflare-CDN-Cache-Control")).toBe("no-store");
+
+    expect(
+      getCanonicalRedirectUrl(new URL("https://www.aidesign.uz/ru/services/odoo-erp?ref=1")),
+    ).toBe("https://aidesign.uz/ru/services/odoo-erp?ref=1");
+    expect(getCanonicalRedirectUrl(new URL("https://aidesign.uz/"))).toBeNull();
   });
 });
