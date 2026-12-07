@@ -1,6 +1,8 @@
 import type { APIRoute } from "astro";
 import { formatServiceLabels, processLeadSubmission, type ValidatedLead } from "../../lib/lead";
 
+const MAX_BODY_BYTES = 16 * 1024;
+
 interface WorkerLeadEnv {
   DB?: {
     prepare: (sql: string) => {
@@ -28,10 +30,11 @@ async function saveLeadToD1(env: WorkerLeadEnv, lead: ValidatedLead): Promise<vo
   const title = `${lead.fullName} — ${serviceSummary}`.slice(0, 180);
 
   await env.DB.prepare(
-    `INSERT INTO ec_leads (id, status, locale, title, full_name, company, contact_channel, services, budget_band, timeline, message, source_path, created_at, updated_at)
-     VALUES (?, 'published', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO ec_leads (id, translation_group, status, locale, title, full_name, company, contact_channel, services, budget_band, timeline, message, source_path, created_at, updated_at)
+     VALUES (?, ?, 'published', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   )
     .bind(
+      lead.leadId,
       lead.leadId,
       lead.locale,
       title,
@@ -67,45 +70,73 @@ async function sendTelegramNotification(env: WorkerLeadEnv, lead: ValidatedLead)
     .filter(Boolean)
     .join("\n");
 
-  await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
+  const res = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
+    signal: AbortSignal.timeout(8000),
     body: JSON.stringify({
       chat_id: env.TELEGRAM_CHAT_ID,
       text,
       disable_web_page_preview: true,
     }),
   });
+
+  if (!res.ok) {
+    throw new Error(`Telegram API returned HTTP ${res.status}`);
+  }
 }
 
-export const POST: APIRoute = async ({ request }) => {
-  let rawBody: unknown;
-  try {
-    rawBody = await request.json();
-  } catch {
-    return new Response(
-      JSON.stringify({ ok: false, error: "Invalid JSON request body." }),
-      {
-        status: 400,
-        headers: {
-          "Content-Type": "application/json; charset=utf-8",
-          "Cache-Control": "no-store",
-        },
-      },
-    );
-  }
-
-  const env = await resolveWorkerEnv();
-  const result = await processLeadSubmission(rawBody, {
-    saveToD1: (lead) => saveLeadToD1(env, lead),
-    notifyTelegram: (lead) => sendTelegramNotification(env, lead),
-  });
-
-  return new Response(JSON.stringify(result.body), {
-    status: result.status,
+function jsonResponse(payload: unknown, status: number): Response {
+  return new Response(JSON.stringify(payload), {
+    status,
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store",
     },
   });
+}
+
+export const POST: APIRoute = async ({ request, url }) => {
+  const contentType = request.headers.get("content-type") || "";
+  if (!contentType.toLowerCase().includes("application/json")) {
+    return jsonResponse({ ok: false, error: "Content-Type must be application/json." }, 415);
+  }
+
+  const originHeader = request.headers.get("origin");
+  if (originHeader && originHeader !== url.origin) {
+    return jsonResponse({ ok: false, error: "Cross-origin submissions are not permitted." }, 403);
+  }
+
+  const contentLength = Number(request.headers.get("content-length") || "0");
+  if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
+    return jsonResponse({ ok: false, error: "Request body too large." }, 413);
+  }
+
+  let rawText: string;
+  try {
+    rawText = await request.text();
+  } catch {
+    return jsonResponse({ ok: false, error: "Unable to read request body." }, 400);
+  }
+
+  if (new TextEncoder().encode(rawText).byteLength > MAX_BODY_BYTES) {
+    return jsonResponse({ ok: false, error: "Request body too large." }, 413);
+  }
+
+  let rawBody: unknown;
+  try {
+    rawBody = JSON.parse(rawText);
+  } catch {
+    return jsonResponse({ ok: false, error: "Invalid JSON request body." }, 400);
+  }
+
+  const env = await resolveWorkerEnv();
+  const hasTelegram = Boolean(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID);
+
+  const result = await processLeadSubmission(rawBody, {
+    saveToD1: env.DB ? (lead) => saveLeadToD1(env, lead) : undefined,
+    notifyTelegram: hasTelegram ? (lead) => sendTelegramNotification(env, lead) : undefined,
+  });
+
+  return jsonResponse(result.body, result.status);
 };

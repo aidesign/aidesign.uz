@@ -1,7 +1,11 @@
 import type { MiddlewareHandler } from "astro";
 
+function isEmDashPath(pathname: string): boolean {
+  return pathname === "/_emdash" || pathname.startsWith("/_emdash/");
+}
+
 export function applySecurityHeaders(pathname: string, headers: Headers): void {
-  if (pathname.startsWith("/_emdash/")) {
+  if (isEmDashPath(pathname)) {
     return;
   }
 
@@ -15,8 +19,17 @@ export function applySecurityHeaders(pathname: string, headers: Headers): void {
 }
 
 export const onRequest: MiddlewareHandler = async (context, next) => {
+  if (isEmDashPath(context.url.pathname)) {
+    return next();
+  }
+
   const response = await next();
-  const mutable = new Response(response.body, response);
-  applySecurityHeaders(context.url.pathname, mutable.headers);
-  return mutable;
+  try {
+    applySecurityHeaders(context.url.pathname, response.headers);
+    return response;
+  } catch {
+    const mutable = new Response(response.body, response);
+    applySecurityHeaders(context.url.pathname, mutable.headers);
+    return mutable;
+  }
 };

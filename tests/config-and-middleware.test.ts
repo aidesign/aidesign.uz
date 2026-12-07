@@ -33,12 +33,14 @@ describe("Cloudflare, EmDash & Astro configuration", () => {
     expect(cfg.vars?.EMDASH_SITE_URL).toBeUndefined();
   });
 
-  it("configures astro.config.mjs with unprefixed defaultLocale uz, trilingual locales, cacheCloudflare, Tailwind v4, React, and EmDash", () => {
+  it("configures astro.config.mjs with unprefixed defaultLocale uz, trilingual locales, cacheCloudflare, rest-param routeRules (no /** globs), Tailwind v4, React, and EmDash", () => {
     const src = readFileSync(resolve("astro.config.mjs"), "utf8");
     expect(src).toContain('defaultLocale: "uz"');
     expect(src).toContain('locales: ["uz", "ru", "en"]');
     expect(src).not.toContain("prefixDefaultLocale: true");
     expect(src).not.toContain("prefix-always");
+    expect(src).not.toContain("/**");
+    expect(src).toContain('"/services/[...slug]"');
     expect(src).toContain("cacheCloudflare()");
     expect(src).toContain("tailwindcss()");
     expect(src).toContain('toolbar: "client"');

@@ -6,6 +6,7 @@ import {
   buildInsightGraph,
   buildProjectGraph,
   buildServiceGraph,
+  serializeJsonLd,
 } from "../src/lib/schema";
 import { buildSeoMetadata } from "../src/lib/seo";
 
@@ -69,16 +70,26 @@ describe("SSR JSON-LD @graph schemas", () => {
     expect(types).toContain("BreadcrumbList");
   });
 
-  it("emits CreativeWork on project pages and Article on insights pages", async () => {
+  it("emits CreativeWork on project pages and FAQPage/BreadcrumbList on insights without colliding with EmDash WebSite/BlogPosting", async () => {
     const [rekap] = (await getProjects("en")).filter((p) => p.slug === "rekap-ai");
     const [guide] = await getInsights("en");
+
+    const baseGraph = buildBaseGraph("https://aidesign.uz", "en");
+    expect(baseGraph["@graph"].map((n) => n["@type"])).not.toContain("WebSite");
 
     const projectGraph = buildProjectGraph("https://aidesign.uz", "en", rekap);
     const insightGraph = buildInsightGraph("https://aidesign.uz", "en", guide);
 
     expect(projectGraph["@graph"].map((n) => n["@type"])).toContain("CreativeWork");
-    expect(insightGraph["@graph"].map((n) => n["@type"])).toContain("Article");
     expect(insightGraph["@graph"].map((n) => n["@type"])).toContain("FAQPage");
+    expect(insightGraph["@graph"].map((n) => n["@type"])).not.toContain("Article");
+
+    const serialized = serializeJsonLd({
+      "@context": "https://schema.org",
+      "@graph": [{ name: "</script><script>alert(1)</script>" }],
+    });
+    expect(serialized).not.toContain("</script>");
+    expect(serialized).toContain("\\u003c/script\\u003e");
   });
 });
 

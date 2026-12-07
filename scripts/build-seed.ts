@@ -424,7 +424,6 @@ function buildSeed() {
           { slug: "services", label: "Selected Services", type: "string" },
           { slug: "budget_band", label: "Budget Band", type: "string" },
           { slug: "timeline", label: "Timeline", type: "string" },
-          { slug: "locale", label: "Locale", type: "string" },
           { slug: "message", label: "Message", type: "text", searchable: true },
           { slug: "source_path", label: "Source Path", type: "string" },
         ],

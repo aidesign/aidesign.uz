@@ -103,7 +103,7 @@
   transform: translateY(0);
 }
 
-/* Buttons — tactile step & press */
+/* Buttons — tactile step & press (WCAG AA >= 5.3:1 white contrast) */
 .btn-primary {
   display: inline-flex;
   align-items: center;
@@ -111,21 +111,21 @@
   gap: 0.5rem;
   min-height: 2.875rem;
   padding: 0.75rem 1.375rem;
-  background-color: #E63E1C;
+  background-color: #C93112;
   color: #FFFFFF;
   font-family: var(--font-display);
   font-weight: 600;
   font-size: 0.9375rem;
   letter-spacing: -0.01em;
   border-radius: 0.25rem;
-  border: 1px solid #E63E1C;
+  border: 1px solid #C93112;
   transition: background-color 160ms ease, border-color 160ms ease, transform 140ms ease;
   cursor: pointer;
 }
 
 .btn-primary:hover {
-  background-color: #C93112;
-  border-color: #C93112;
+  background-color: #A8270D;
+  border-color: #A8270D;
 }
 
 .btn-primary:active {

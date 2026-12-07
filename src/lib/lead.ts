@@ -37,9 +37,9 @@ export interface LeadProcessResult {
   validated?: ValidatedLead;
 }
 
-function cleanString(value: unknown, maxLen: number): string {
+function normalizeText(value: unknown): string {
   if (typeof value !== "string") return "";
-  return value.replace(/\s+/g, " ").trim().slice(0, maxLen);
+  return value.replace(/\s+/g, " ").trim();
 }
 
 function generateLeadId(): string {
@@ -81,23 +81,35 @@ export function validateLeadPayload(raw: unknown): LeadValidationResult {
   }
 
   const fieldErrors: Record<string, string> = {};
-  const fullName = cleanString(data.fullName, 120);
-  const company = cleanString(data.company, 140);
-  const contact = cleanString(data.contact, 160);
-  const budgetBand = cleanString(data.budgetBand, 80);
-  const timeline = cleanString(data.timeline, 80);
+  const fullName = normalizeText(data.fullName);
+  const company = normalizeText(data.company);
+  const contact = normalizeText(data.contact);
+  const budgetBand = normalizeText(data.budgetBand);
+  const timeline = normalizeText(data.timeline);
   const rawMessage = typeof data.message === "string" ? data.message.trim() : "";
   const locale: Locale = isLocale(typeof data.locale === "string" ? data.locale : undefined)
     ? (data.locale as Locale)
     : "uz";
-  const sourcePath = cleanString(data.sourcePath, 160) || "/contact";
+  const sourcePath = normalizeText(data.sourcePath).slice(0, 160) || "/contact";
 
-  if (fullName.length < 2) {
-    fieldErrors.fullName = "Name must be at least 2 characters.";
+  if (fullName.length < 2 || fullName.length > 120) {
+    fieldErrors.fullName = "Name must be between 2 and 120 characters.";
   }
 
-  if (contact.length < 3) {
-    fieldErrors.contact = "Please enter a valid Telegram, phone, or email.";
+  if (company.length > 140) {
+    fieldErrors.company = "Company name must be 140 characters or fewer.";
+  }
+
+  if (contact.length < 3 || contact.length > 160) {
+    fieldErrors.contact = "Contact must be between 3 and 160 characters.";
+  }
+
+  if (budgetBand.length > 80) {
+    fieldErrors.budgetBand = "Budget band is too long.";
+  }
+
+  if (timeline.length > 80) {
+    fieldErrors.timeline = "Timeline is too long.";
   }
 
   const rawServices = Array.isArray(data.services)
@@ -187,21 +199,38 @@ export async function processLeadSubmission(
   }
 
   const { lead } = checked;
+  let attempted = 0;
+  let succeeded = 0;
 
   if (deps.saveToD1) {
+    attempted += 1;
     try {
       await deps.saveToD1(lead);
+      succeeded += 1;
     } catch (err) {
       console.error("[aidesign:lead] D1 persistence fallback:", err instanceof Error ? err.message : err);
     }
   }
 
   if (deps.notifyTelegram) {
+    attempted += 1;
     try {
       await deps.notifyTelegram(lead);
+      succeeded += 1;
     } catch (err) {
       console.error("[aidesign:lead] Telegram notify fallback:", err instanceof Error ? err.message : err);
     }
+  }
+
+  if (attempted > 0 && succeeded === 0) {
+    return {
+      status: 503,
+      body: {
+        ok: false,
+        error: "Unable to record your inquiry right now. Please contact us directly via Telegram.",
+        telegramUrl: buildTelegramHandoffUrl(lead),
+      },
+    };
   }
 
   return {

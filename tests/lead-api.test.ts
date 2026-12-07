@@ -72,7 +72,44 @@ describe("Lead brief validation & /api/lead processing", () => {
     expect(notifyTelegram).not.toHaveBeenCalled();
   });
 
-  it("still succeeds and returns Telegram handoff if D1 persistence is unavailable on a fresh Worker", async () => {
+  it("rejects oversized name/contact fields instead of silently truncating", () => {
+    const res = validateLeadPayload({
+      fullName: "A".repeat(150),
+      contact: "B".repeat(200),
+      services: ["odoo-erp"],
+      message: "Valid project summary with enough detail.",
+    });
+    expect(res.valid).toBe(false);
+    if (!res.valid) {
+      expect(res.fieldErrors.fullName).toBeDefined();
+      expect(res.fieldErrors.contact).toBeDefined();
+    }
+  });
+
+  it("returns 503 when every configured delivery backend fails instead of faking success", async () => {
+    const saveToD1 = vi.fn(async () => {
+      throw new Error("D1 unavailable");
+    });
+    const notifyTelegram = vi.fn(async () => {
+      throw new Error("Telegram HTTP 500");
+    });
+
+    const res = await processLeadSubmission(
+      {
+        fullName: "Madina Rustamova",
+        contact: "@madina_ceo",
+        services: ["mobile-apps", "meta-ads-smm"],
+        message: "Launching a delivery app in Andijan.",
+        locale: "ru",
+      },
+      { saveToD1, notifyTelegram },
+    );
+
+    expect(res.status).toBe(503);
+    expect(res.body.ok).toBe(false);
+  });
+
+  it("succeeds if D1 fails when Telegram delivery succeeds", async () => {
     const saveToD1 = vi.fn(async () => {
       throw new Error("no such table: ec_leads");
     });

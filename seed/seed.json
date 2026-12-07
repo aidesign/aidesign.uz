@@ -421,11 +421,6 @@
           "type": "string"
         },
         {
-          "slug": "locale",
-          "label": "Locale",
-          "type": "string"
-        },
-        {
           "slug": "message",
           "label": "Message",
           "type": "text",

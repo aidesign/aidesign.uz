@@ -132,5 +132,24 @@ describe("Verified agency catalog & zero-slop data integrity", () => {
         expect.objectContaining({ source: "/resources", destination: "/insights", status: 301 }),
       ]),
     );
+
+    const systemCols = new Set([
+      "id",
+      "slug",
+      "status",
+      "locale",
+      "translation_group",
+      "created_at",
+      "updated_at",
+      "published_at",
+    ]);
+    for (const col of seed.collections) {
+      for (const field of col.fields) {
+        expect(
+          systemCols.has(field.slug),
+          `Collection "${col.slug}" declares reserved system column "${field.slug}"`,
+        ).toBe(false);
+      }
+    }
   });
 });

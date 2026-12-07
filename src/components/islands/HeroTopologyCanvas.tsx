@@ -65,6 +65,7 @@ export default function HeroTopologyCanvas({
 }: HeroTopologyCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const pausedRef = useRef<boolean>(false);
+  const syncLoopRef = useRef<(() => void) | null>(null);
   const [isPaused, setIsPaused] = useState<boolean>(false);
   const [webglReady, setWebglReady] = useState<boolean>(false);
 
@@ -73,10 +74,7 @@ export default function HeroTopologyCanvas({
     if (!container || typeof window === "undefined") return;
 
     const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReduced) {
-      pausedRef.current = true;
-      setIsPaused(true);
-    }
+    if (prefersReduced) return;
 
     let renderer: THREE.WebGLRenderer | null = null;
     try {
@@ -126,34 +124,48 @@ export default function HeroTopologyCanvas({
     scene.add(mesh);
 
     let isVisible = true;
-    let frameId = 0;
+    let frameId: number | null = null;
     let elapsed = 0;
     let lastTs = performance.now();
     const targetPointer = new THREE.Vector2(0.55, 0.5);
 
-    const renderSingleFrame = () => {
-      renderer?.render(scene, camera);
+    const stopLoop = () => {
+      if (frameId !== null) {
+        window.cancelAnimationFrame(frameId);
+        frameId = null;
+      }
     };
 
-    renderSingleFrame();
-    setWebglReady(true);
-
     const animate = (now: number) => {
-      frameId = window.requestAnimationFrame(animate);
-      const dt = Math.min((now - lastTs) / 1000, 0.05);
-      lastTs = now;
-
       if (!isVisible || document.hidden || pausedRef.current) {
+        frameId = null;
         return;
       }
 
+      const dt = Math.min((now - lastTs) / 1000, 0.05);
+      lastTs = now;
       elapsed += dt;
       uniforms.uTime.value = elapsed;
       uniforms.uPointer.value.lerp(targetPointer, 0.06);
       renderer?.render(scene, camera);
+      frameId = window.requestAnimationFrame(animate);
     };
 
-    frameId = window.requestAnimationFrame(animate);
+    const syncLoop = () => {
+      if (isVisible && !document.hidden && !pausedRef.current) {
+        if (frameId === null) {
+          lastTs = performance.now();
+          frameId = window.requestAnimationFrame(animate);
+        }
+      } else {
+        stopLoop();
+      }
+    };
+
+    syncLoopRef.current = syncLoop;
+    renderer.render(scene, camera);
+    setWebglReady(true);
+    syncLoop();
 
     const onPointerMove = (e: PointerEvent) => {
       if (pausedRef.current) return;
@@ -173,12 +185,17 @@ export default function HeroTopologyCanvas({
       camera.updateProjectionMatrix();
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
       renderer.setSize(w, h);
-      renderSingleFrame();
+      renderer.render(scene, camera);
+    };
+
+    const onVisibilityChange = () => {
+      syncLoop();
     };
 
     const observer = new IntersectionObserver(
       (entries) => {
         isVisible = entries.some((entry) => entry.isIntersecting);
+        syncLoop();
       },
       { threshold: 0.05 },
     );
@@ -186,12 +203,15 @@ export default function HeroTopologyCanvas({
 
     window.addEventListener("pointermove", onPointerMove, { passive: true });
     window.addEventListener("resize", onResize, { passive: true });
+    document.addEventListener("visibilitychange", onVisibilityChange);
 
     return () => {
-      window.cancelAnimationFrame(frameId);
+      syncLoopRef.current = null;
+      stopLoop();
       observer.disconnect();
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("resize", onResize);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       geometry.dispose();
       material.dispose();
       renderer?.dispose();
@@ -205,6 +225,7 @@ export default function HeroTopologyCanvas({
     const next = !pausedRef.current;
     pausedRef.current = next;
     setIsPaused(next);
+    syncLoopRef.current?.();
   };
 
   return (
@@ -248,9 +269,9 @@ export default function HeroTopologyCanvas({
         className="absolute inset-0 bg-gradient-to-t from-[#0B0C0F] via-[#0B0C0F]/55 to-[#0B0C0F]/70"
       />
 
-      {/* WCAG 2.2.2 Pause / Play ambient canvas motion control */}
+      {/* WCAG 2.2.2 Pause / Play ambient canvas motion control (top-right, clear of hero & bottom bar) */}
       {webglReady && (
-        <div className="pointer-events-auto absolute right-5 bottom-5 z-20 sm:right-8">
+        <div className="pointer-events-auto absolute top-5 right-5 z-20 sm:right-8">
           <button
             type="button"
             onClick={togglePause}
@@ -261,7 +282,7 @@ export default function HeroTopologyCanvas({
               aria-hidden="true"
               className={`h-2 w-2 rounded-full ${isPaused ? "bg-[#6E7482]" : "bg-[#E63E1C]"}`}
             />
-            <span>{isPaused ? playLabel : pauseLabel}</span>
+            <span className="hidden sm:inline">{isPaused ? playLabel : pauseLabel}</span>
           </button>
         </div>
       )}

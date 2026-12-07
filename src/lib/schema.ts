@@ -13,6 +13,15 @@ export interface BreadcrumbItem {
   path: string;
 }
 
+export function serializeJsonLd(graph: JsonLdGraph): string {
+  return JSON.stringify(graph)
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/&/g, "\\u0026")
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");
+}
+
 export function buildBreadcrumbNode(
   origin: string,
   items: BreadcrumbItem[],
@@ -47,7 +56,6 @@ export function buildBaseGraph(origin: string, locale: Locale): JsonLdGraph {
   const cleanOrigin = normalizeOrigin(origin);
   const orgId = `${cleanOrigin}/#organization`;
   const founderId = `${cleanOrigin}/#founder`;
-  const siteId = `${cleanOrigin}/#website`;
 
   const offerCatalogItems = SERVICES_DATA.map((svc) => ({
     "@type": "Offer",
@@ -128,14 +136,6 @@ export function buildBaseGraph(origin: string, locale: Locale): JsonLdGraph {
           AGENCY.socials.behance,
           AGENCY.socials.github,
         ],
-      },
-      {
-        "@type": "WebSite",
-        "@id": siteId,
-        url: cleanOrigin,
-        name: AGENCY.brandName,
-        inLanguage: locale,
-        publisher: { "@id": orgId },
       },
     ],
   };
@@ -222,22 +222,11 @@ export function buildInsightGraph(
 ): JsonLdGraph {
   const cleanOrigin = normalizeOrigin(origin);
   const base = buildBaseGraph(cleanOrigin, locale);
-  const articleUrl = `${cleanOrigin}${localizePath(locale, `/insights/${insight.slug}`)}`;
 
+  // EmDashHead emits BlogPosting JSON-LD for ogType="article" pages;
+  // this graph supplies Organization, Founder Person, BreadcrumbList, and FAQPage with zero @id collision.
   const nodes: Array<Record<string, unknown>> = [
     ...base["@graph"],
-    {
-      "@type": "Article",
-      "@id": `${articleUrl}#article`,
-      headline: insight.title,
-      description: insight.excerpt,
-      url: articleUrl,
-      inLanguage: locale,
-      datePublished: insight.updatedAt,
-      dateModified: insight.updatedAt,
-      author: { "@id": `${cleanOrigin}/#founder` },
-      publisher: { "@id": `${cleanOrigin}/#organization` },
-    },
     buildBreadcrumbNode(cleanOrigin, [
       { name: AGENCY.brandName, path: localizePath(locale, "/") },
       {

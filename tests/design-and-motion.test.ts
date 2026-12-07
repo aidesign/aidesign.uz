@@ -18,15 +18,28 @@ describe("Swiss architectural design system & accessibility guards", () => {
     expect(css.toLowerCase()).not.toContain("#a855f7");
   });
 
-  it("includes Three.js reduced-motion guard, DPR cap, IntersectionObserver sleep, and WCAG pause control", () => {
+  it("includes Three.js early reduced-motion return, DPR cap, IntersectionObserver RAF cancel, top-corner non-overlapping pause control", () => {
     const src = readFileSync(
       resolve("src/components/islands/HeroTopologyCanvas.tsx"),
       "utf8",
     );
     expect(src).toContain("prefers-reduced-motion");
+    expect(src).toContain("if (prefersReduced) return;");
     expect(src).toContain("IntersectionObserver");
+    expect(src).toContain("cancelAnimationFrame");
     expect(src).toContain("Math.min(window.devicePixelRatio, 1.5)");
+    expect(src).toContain("top-5");
     expect(src).toContain("aria-label");
+  });
+
+  it("uses accessible aria-pressed filter group in ServiceMatrix and 320px-safe step layout in ProjectBriefWizard", () => {
+    const matrix = readFileSync(resolve("src/components/islands/ServiceMatrix.tsx"), "utf8");
+    expect(matrix).toContain('role="group"');
+    expect(matrix).toContain("aria-pressed");
+    expect(matrix).not.toContain('role="tablist"');
+
+    const wizard = readFileSync(resolve("src/components/islands/ProjectBriefWizard.tsx"), "utf8");
+    expect(wizard).toContain("grid-cols-1 gap-2 sm:grid-cols-3");
   });
 
   it("implements HeaderNav with a native modal <dialog> mobile drawer and trilingual locale switcher", () => {

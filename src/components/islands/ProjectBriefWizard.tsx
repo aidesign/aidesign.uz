@@ -154,17 +154,25 @@ export default function ProjectBriefWizard({
         }),
       });
 
-      const payload = (await response.json()) as {
+      let payload: {
         ok?: boolean;
         leadId?: string;
         telegramUrl?: string;
         fieldErrors?: Record<string, string>;
         error?: string;
-      };
+      } = {};
+      try {
+        payload = (await response.json()) as typeof payload;
+      } catch {
+        payload = {};
+      }
 
       if (!response.ok || !payload.ok || !payload.leadId || !payload.telegramUrl) {
         if (payload.fieldErrors) {
           setFieldErrors(payload.fieldErrors);
+          if (payload.fieldErrors.services) {
+            setStep(1);
+          }
         }
         setSubmitError(payload.error || copy.errors.generic);
         setLiveAnnouncement(payload.error || copy.errors.generic);
@@ -238,8 +246,8 @@ export default function ProjectBriefWizard({
         {liveAnnouncement}
       </div>
 
-      {/* Step progress header */}
-      <ol className="mb-8 grid grid-cols-3 gap-2 border-b border-[#ECEAE3] pb-5">
+      {/* Step progress header (stacks cleanly at 320px) */}
+      <ol className="mb-8 grid grid-cols-1 gap-2 sm:grid-cols-3 border-b border-[#ECEAE3] pb-5">
         {(
           [
             [1, copy.step1Label],

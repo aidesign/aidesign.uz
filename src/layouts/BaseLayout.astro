@@ -12,7 +12,7 @@ import {
   stripLocalePrefix,
   type Locale,
 } from "../lib/i18n";
-import { buildBaseGraph, type JsonLdGraph } from "../lib/schema";
+import { buildBaseGraph, serializeJsonLd, type JsonLdGraph } from "../lib/schema";
 import { buildSeoMetadata, resolvePublicOrigin } from "../lib/seo";
 import Footer from "../components/Footer.astro";
 import HeaderNav from "../components/islands/HeaderNav";
@@ -101,6 +101,7 @@ const pageCtx = createPublicPageContext({
   canonical: seo.canonical,
   image: seo.ogImage,
   siteName: AGENCY.brandName,
+  siteUrl: origin,
   content: cmsContent,
 });
 ---
@@ -113,7 +114,7 @@ const pageCtx = createPublicPageContext({
     <meta name="theme-color" content="#0B0C0F" />
     <title>{seo.fullTitle}</title>
     {seo.noindex && <meta name="robots" content="noindex, nofollow" />}
-    {!cmsContent && seo.alternates.map((alt) => (
+    {!cmsContent && !seo.noindex && seo.alternates.map((alt) => (
       <link rel="alternate" hreflang={alt.hreflang} href={alt.href} />
     ))}
 
@@ -133,8 +134,8 @@ const pageCtx = createPublicPageContext({
     <!-- EmDash head contributions (canonical, meta description, OG/Twitter, hreflang for CMS, verification, staging) -->
     <EmDashHead page={pageCtx} />
 
-    <!-- Deterministic SSR JSON-LD @graph -->
-    <script is:inline type="application/ld+json" set:html={JSON.stringify(schemaGraph)} />
+    <!-- Deterministic SSR JSON-LD @graph (XSS-escaped) -->
+    <script is:inline type="application/ld+json" set:html={serializeJsonLd(schemaGraph)} />
   </head>
 
   <body class="flex min-h-screen flex-col bg-[#F4F3EE] text-[#111317]">

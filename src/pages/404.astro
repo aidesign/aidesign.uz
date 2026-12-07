@@ -3,7 +3,14 @@ import { UI_COPY } from "../data/ui-copy";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { getLocaleFromPath, localizePath } from "../lib/i18n";
 
-const locale = getLocaleFromPath(Astro.url.pathname);
+const requestPath = (() => {
+  try {
+    return new URL(Astro.request.url).pathname;
+  } catch {
+    return Astro.url.pathname;
+  }
+})();
+const locale = getLocaleFromPath(requestPath);
 const copy = UI_COPY[locale];
 Astro.response.status = 404;
 ---
