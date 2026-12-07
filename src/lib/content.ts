@@ -83,9 +83,9 @@ export interface InsightViewModel {
 }
 
 interface CacheCapableAstro {
-  cache?: {
-    enabled?: boolean;
-    set?: (hint: unknown) => void;
+  readonly cache?: {
+    readonly enabled?: boolean;
+    set?(hint: any): void;
   };
 }
 

@@ -1,0 +1,117 @@
+---
+import { Image, PortableText } from "emdash/ui";
+import { AGENCY } from "../../data/agency";
+import { UI_COPY } from "../../data/ui-copy";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getInsightBySlug } from "../../lib/content";
+import { localizePath, type Locale } from "../../lib/i18n";
+import { buildInsightGraph } from "../../lib/schema";
+import { resolvePublicOrigin } from "../../lib/seo";
+
+interface Props {
+  locale: Locale;
+  slug: string;
+}
+
+const { locale, slug } = Astro.props;
+const copy = UI_COPY[locale];
+const origin = resolvePublicOrigin(Astro.url.origin);
+const insight = await getInsightBySlug(locale, slug, Astro);
+
+if (!insight) {
+  return Astro.rewrite("/404");
+}
+
+const graph = buildInsightGraph(origin, locale, insight);
+---
+
+<BaseLayout
+  locale={locale}
+  title={insight.title}
+  description={insight.excerpt}
+  ogSlug={`insight-${insight.slug}`}
+  ogType="article"
+  cmsContent={insight.cmsRef}
+  jsonLd={graph}
+>
+  <article>
+    <header class="border-b border-[#232732] bg-[#0B0C0F] py-16 text-[#F4F3EE] lg:py-24">
+      <div class="site-wrap max-w-4xl">
+        <a
+          href={localizePath(locale, "/insights")}
+          class="inline-flex items-center gap-2 font-mono text-xs text-[#A7ADB9] hover:text-[#FFFFFF]"
+        >
+          ← {copy.insightsPage.backToInsights}
+        </a>
+
+        <h1 class="mt-6 font-display text-3xl font-bold leading-tight text-[#FFFFFF] sm:text-5xl">
+          {insight.title}
+        </h1>
+
+        <p class="mt-5 text-base leading-relaxed text-[#C2C7D1]">{insight.excerpt}</p>
+
+        <div class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-[#232732] pt-5 font-mono text-xs text-[#9BA0AA]">
+          <span>
+            {copy.insightsPage.authorPrefix} <strong class="text-[#FFFFFF]">{AGENCY.founder.name}</strong>
+          </span>
+          <span>
+            {copy.insightsPage.updatedPrefix} {insight.updatedAt}
+          </span>
+          <span>{insight.readingTime}</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="bg-[#F4F3EE] py-16 lg:py-20">
+      <div class="site-wrap max-w-4xl space-y-10">
+        {insight.featuredImage?.src && (
+          <div class="overflow-hidden rounded border border-[#D6D3C9]">
+            <Image image={insight.featuredImage} />
+          </div>
+        )}
+
+        <!-- Direct AEO/GEO summary -->
+        <div class="rounded border-l-4 border-[#E63E1C] bg-[#FFFFFF] p-7">
+          <p class="font-mono text-xs font-semibold uppercase tracking-widest text-[#E63E1C]">
+            {copy.serviceDetail.answerLabel}
+          </p>
+          <p class="mt-3 text-base leading-relaxed text-[#111317]">{insight.answerSummary}</p>
+        </div>
+
+        <div class="prose-editorial rounded border border-[#D6D3C9] bg-[#FFFFFF] p-7 sm:p-10">
+          {insight.portableText && insight.portableText.length > 0 ? (
+            <PortableText value={insight.portableText as any} />
+          ) : (
+            insight.sections.map((section) => (
+              <section>
+                <h2>{section.heading}</h2>
+                {section.paragraphs.map((p) => (
+                  <p>{p}</p>
+                ))}
+              </section>
+            ))
+          )}
+        </div>
+
+        {insight.faqs.length > 0 && (
+          <section class="rounded border border-[#D6D3C9] bg-[#FFFFFF] p-7">
+            <h2 class="font-display text-2xl font-bold text-[#111317]">
+              {copy.insightsPage.faqHeading}
+            </h2>
+            <div class="mt-6 space-y-3">
+              {insight.faqs.map((faq) => (
+                <details class="group rounded border border-[#D6D3C9] bg-[#F4F3EE] p-5 open:border-[#E63E1C]">
+                  <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-display text-base font-semibold text-[#111317]">
+                    <span>{faq.question}</span>
+                    <span aria-hidden="true" class="font-mono text-lg text-[#E63E1C]">+</span>
+                  </summary>
+                  <p class="mt-3 text-sm leading-relaxed text-[#4E535D]">{faq.answer}</p>
+                </details>
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+    </div>
+  </article>
+</BaseLayout>

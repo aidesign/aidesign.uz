@@ -1,0 +1,289 @@
+---
+import { Image, PortableText } from "emdash/ui";
+import { PILLARS } from "../../data/agency";
+import { UI_COPY } from "../../data/ui-copy";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getServiceBySlug, getServices } from "../../lib/content";
+import { localizePath, type Locale } from "../../lib/i18n";
+import { buildServiceGraph } from "../../lib/schema";
+import { resolvePublicOrigin } from "../../lib/seo";
+import ServiceDiagram from "../ServiceDiagram.astro";
+
+interface Props {
+  locale: Locale;
+  slug: string;
+}
+
+const { locale, slug } = Astro.props;
+const copy = UI_COPY[locale];
+const origin = resolvePublicOrigin(Astro.url.origin);
+
+const [service, allServices] = await Promise.all([
+  getServiceBySlug(locale, slug, Astro),
+  getServices(locale, Astro),
+]);
+
+if (!service) {
+  return Astro.rewrite("/404");
+}
+
+const pillar = PILLARS.find((p) => p.slug === service.pillar);
+const relatedServices = allServices
+  .filter((s) => s.slug !== service.slug)
+  .sort((a, b) => Number(b.pillar === service.pillar) - Number(a.pillar === service.pillar))
+  .slice(0, 3);
+
+const graph = buildServiceGraph(origin, locale, service);
+---
+
+<BaseLayout
+  locale={locale}
+  title={service.title}
+  description={service.answerSummary}
+  ogSlug={`service-${service.slug}`}
+  cmsContent={service.cmsRef}
+  jsonLd={graph}
+>
+  <!-- Hero Header -->
+  <section class="border-b border-[#232732] bg-[#0B0C0F] py-16 text-[#F4F3EE] lg:py-24">
+    <div class="site-wrap">
+      <nav aria-label="Breadcrumb" class="mb-6 flex flex-wrap items-center gap-2 font-mono text-xs text-[#9BA0AA]">
+        <a href={localizePath(locale, "/")} class="hover:text-[#FFFFFF]">
+          {copy.serviceDetail.breadcrumbHome}
+        </a>
+        <span aria-hidden="true">/</span>
+        <a href={localizePath(locale, "/services")} class="hover:text-[#FFFFFF]">
+          {copy.serviceDetail.breadcrumbServices}
+        </a>
+        <span aria-hidden="true">/</span>
+        <span class="text-[#E63E1C]">{service.code}</span>
+      </nav>
+
+      <div class="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start">
+        <div class="lg:col-span-7">
+          <p class="font-mono text-xs uppercase tracking-widest text-[#E63E1C]">
+            {service.code} · {pillar ? pillar.locales[locale].label : service.pillar}
+          </p>
+          <h1 class="mt-4 font-display text-3xl font-bold leading-tight text-[#FFFFFF] sm:text-5xl">
+            {service.title}
+          </h1>
+          <p class="mt-5 text-base leading-relaxed text-[#C2C7D1] sm:text-lg">
+            {service.tagline}
+          </p>
+
+          <div class="mt-8 flex flex-wrap gap-3">
+            <a
+              href={`${localizePath(locale, "/contact")}?service=${service.slug}`}
+              class="btn-primary"
+            >
+              <span>{copy.serviceDetail.ctaButton}</span>
+              <span aria-hidden="true">→</span>
+            </a>
+            <a href={localizePath(locale, "/services")} class="btn-secondary-dark">
+              {copy.home.viewAllServices}
+            </a>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5">
+          {service.featuredImage?.src ? (
+            <div class="overflow-hidden rounded border border-[#252934]">
+              <Image image={service.featuredImage} />
+            </div>
+          ) : (
+            <ServiceDiagram pillar={service.pillar} />
+          )}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Direct Answer Block (AEO/GEO Extractable Opening) + Specs -->
+  <section class="border-b border-[#D6D3C9] bg-[#F4F3EE] py-16">
+    <div class="site-wrap grid grid-cols-1 gap-8 lg:grid-cols-12">
+      <div class="rounded border-l-4 border-[#E63E1C] bg-[#FFFFFF] p-7 lg:col-span-8">
+        <p class="font-mono text-xs font-semibold uppercase tracking-widest text-[#E63E1C]">
+          {copy.serviceDetail.answerLabel}
+        </p>
+        <p class="mt-3 text-base leading-relaxed text-[#111317] sm:text-lg">
+          {service.answerSummary}
+        </p>
+        <p class="mt-4 font-mono text-xs text-[#555A64]">
+          {copy.serviceDetail.updatedPrefix} {service.updatedAt}
+        </p>
+      </div>
+
+      <aside class="space-y-4 rounded border border-[#D6D3C9] bg-[#FFFFFF] p-6 lg:col-span-4">
+        <div>
+          <p class="font-mono text-[11px] uppercase tracking-wider text-[#555A64]">
+            {copy.serviceDetail.timelineLabel}
+          </p>
+          <p class="mt-1 font-display text-base font-bold text-[#111317]">{service.timeline}</p>
+        </div>
+        <div class="border-t border-[#ECEAE3] pt-4">
+          <p class="font-mono text-[11px] uppercase tracking-wider text-[#555A64]">
+            {copy.serviceDetail.engagementLabel}
+          </p>
+          <p class="mt-1 text-sm font-medium text-[#111317]">{service.engagementModel}</p>
+        </div>
+        <div class="border-t border-[#ECEAE3] pt-4">
+          <p class="font-mono text-[11px] uppercase tracking-wider text-[#555A64]">
+            {copy.serviceDetail.stackLabel}
+          </p>
+          <div class="mt-2 flex flex-wrap gap-1.5">
+            {service.techStack.map((tech) => (
+              <span class="rounded bg-[#F4F3EE] px-2.5 py-1 font-mono text-[11px] text-[#2A2E37]">
+                {tech}
+              </span>
+            ))}
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- Deliverables Grid -->
+  <section class="border-b border-[#D6D3C9] bg-[#FFFFFF] py-16 lg:py-20">
+    <div class="site-wrap">
+      <h2 class="font-display text-2xl font-bold text-[#111317] sm:text-3xl">
+        {copy.serviceDetail.deliverablesHeading}
+      </h2>
+      <div class="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2">
+        {service.deliverables.map((item, idx) => (
+          <div class="rounded border border-[#D6D3C9] bg-[#F4F3EE] p-6">
+            <span class="font-mono text-xs font-semibold text-[#E63E1C]">0{idx + 1}</span>
+            <h3 class="mt-2 font-display text-lg font-bold text-[#111317]">{item.title}</h3>
+            <p class="mt-2 text-sm leading-relaxed text-[#4E535D]">{item.description}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Comparison Table (GEO/AEO structured table) -->
+  <section class="border-b border-[#D6D3C9] bg-[#F4F3EE] py-16 lg:py-20">
+    <div class="site-wrap">
+      <h2 class="font-display text-2xl font-bold text-[#111317] sm:text-3xl">
+        {copy.serviceDetail.comparisonHeading}
+      </h2>
+
+      <div class="mt-8 overflow-x-auto rounded border border-[#D6D3C9] bg-[#FFFFFF]">
+        <table class="w-full min-w-[540px] border-collapse text-left text-sm">
+          <thead>
+            <tr class="border-b border-[#D6D3C9] bg-[#0B0C0F] text-[#F4F3EE]">
+              <th class="px-5 py-4 font-mono text-xs uppercase tracking-wider">
+                {copy.serviceDetail.comparisonColCriterion}
+              </th>
+              <th class="px-5 py-4 font-mono text-xs uppercase tracking-wider text-[#A7ADB9]">
+                {copy.serviceDetail.comparisonColTypical}
+              </th>
+              <th class="px-5 py-4 font-mono text-xs uppercase tracking-wider text-[#E63E1C]">
+                {copy.serviceDetail.comparisonColAidesign}
+              </th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#ECEAE3]">
+            {service.comparisonRows.map((row) => (
+              <tr>
+                <td class="px-5 py-4 font-display font-semibold text-[#111317]">{row.criterion}</td>
+                <td class="px-5 py-4 text-[#555A64]">{row.typical}</td>
+                <td class="px-5 py-4 font-medium text-[#111317]">{row.aidesign}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Process & Deep Context -->
+  <section class="border-b border-[#D6D3C9] bg-[#FFFFFF] py-16 lg:py-20">
+    <div class="site-wrap grid grid-cols-1 gap-12 lg:grid-cols-12">
+      <div class="lg:col-span-6">
+        <h2 class="font-display text-2xl font-bold text-[#111317]">
+          {copy.serviceDetail.processHeading}
+        </h2>
+        <ol class="mt-6 space-y-5">
+          {service.processSteps.map((step) => (
+            <li class="rounded border border-[#D6D3C9] bg-[#F4F3EE] p-5">
+              <span class="font-mono text-xs font-semibold text-[#E63E1C]">{step.step}</span>
+              <h3 class="mt-1 font-display text-lg font-bold text-[#111317]">{step.title}</h3>
+              <p class="mt-2 text-sm leading-relaxed text-[#4E535D]">{step.detail}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <div class="prose-editorial lg:col-span-6">
+        {service.portableText && service.portableText.length > 0 ? (
+          <PortableText value={service.portableText as any} />
+        ) : (
+          service.bodyParagraphs.map((paragraph) => <p>{paragraph}</p>)
+        )}
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQs -->
+  <section class="border-b border-[#232732] bg-[#0B0C0F] py-16 text-[#F4F3EE] lg:py-20">
+    <div class="site-wrap max-w-4xl">
+      <h2 class="font-display text-2xl font-bold text-[#FFFFFF] sm:text-3xl">
+        {copy.serviceDetail.faqHeading}
+      </h2>
+      <div class="mt-8 space-y-3">
+        {service.faqs.map((faq) => (
+          <details class="group rounded border border-[#252934] bg-[#14161C] p-5 open:border-[#E63E1C]">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-display text-base font-semibold text-[#FFFFFF]">
+              <span>{faq.question}</span>
+              <span aria-hidden="true" class="font-mono text-lg text-[#E63E1C] group-open:rotate-45">
+                +
+              </span>
+            </summary>
+            <p class="mt-4 text-sm leading-relaxed text-[#C2C7D1]">{faq.answer}</p>
+          </details>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA & Related Services -->
+  <section class="bg-[#F4F3EE] py-16 lg:py-20">
+    <div class="site-wrap">
+      <div class="rounded border border-[#111317] bg-[#0B0C0F] p-8 text-[#F4F3EE] sm:p-10">
+        <h2 class="font-display text-2xl font-bold text-[#FFFFFF] sm:text-3xl">
+          {copy.serviceDetail.ctaHeading}
+        </h2>
+        <p class="mt-3 max-w-2xl text-sm text-[#C2C7D1] sm:text-base">
+          {copy.serviceDetail.ctaLead}
+        </p>
+        <div class="mt-6">
+          <a
+            href={`${localizePath(locale, "/contact")}?service=${service.slug}`}
+            class="btn-primary"
+          >
+            <span>{copy.serviceDetail.ctaButton}</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="mt-14">
+        <h2 class="font-display text-xl font-bold text-[#111317]">
+          {copy.serviceDetail.relatedHeading}
+        </h2>
+        <div class="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
+          {relatedServices.map((rel) => (
+            <a
+              href={localizePath(locale, `/services/${rel.slug}`)}
+              class="arch-card block rounded border border-[#D6D3C9] bg-[#FFFFFF] p-5 hover:border-[#111317]"
+            >
+              <span class="font-mono text-xs font-semibold text-[#E63E1C]">{rel.code}</span>
+              <h3 class="mt-2 font-display text-base font-bold text-[#111317]">{rel.title}</h3>
+              <p class="mt-2 text-xs leading-relaxed text-[#555A64]">{rel.tagline}</p>
+            </a>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

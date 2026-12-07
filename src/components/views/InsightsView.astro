@@ -1,0 +1,86 @@
+---
+import { AGENCY } from "../../data/agency";
+import { UI_COPY } from "../../data/ui-copy";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getInsights } from "../../lib/content";
+import { localizePath, type Locale } from "../../lib/i18n";
+import { buildBaseGraph, buildBreadcrumbNode } from "../../lib/schema";
+import { resolvePublicOrigin } from "../../lib/seo";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const copy = UI_COPY[locale];
+const origin = resolvePublicOrigin(Astro.url.origin);
+const insights = await getInsights(locale, Astro);
+
+const baseGraph = buildBaseGraph(origin, locale);
+const graph = {
+  ...baseGraph,
+  "@graph": [
+    ...baseGraph["@graph"],
+    buildBreadcrumbNode(origin, [
+      { name: copy.serviceDetail.breadcrumbHome, path: localizePath(locale, "/") },
+      { name: copy.nav.insights, path: localizePath(locale, "/insights") },
+    ]),
+  ],
+};
+---
+
+<BaseLayout
+  locale={locale}
+  title={copy.insightsPage.h1}
+  description={copy.insightsPage.lead}
+  ogSlug={`insights-${locale}`}
+  jsonLd={graph}
+>
+  <section class="border-b border-[#232732] bg-[#0B0C0F] py-16 text-[#F4F3EE] lg:py-24">
+    <div class="site-wrap">
+      <p class="font-mono text-xs font-semibold uppercase tracking-widest text-[#E63E1C]">
+        {copy.insightsPage.eyebrow}
+      </p>
+      <h1 class="mt-4 max-w-4xl font-display text-4xl font-bold leading-tight text-[#FFFFFF] sm:text-5xl">
+        {copy.insightsPage.h1}
+      </h1>
+      <p class="mt-5 max-w-2xl text-base leading-relaxed text-[#C2C7D1]">
+        {copy.insightsPage.lead}
+      </p>
+    </div>
+  </section>
+
+  <section class="bg-[#F4F3EE] py-20 lg:py-24">
+    <div class="site-wrap grid grid-cols-1 gap-6 lg:grid-cols-3">
+      {insights.map((ins) => (
+        <article class="arch-card group flex flex-col justify-between rounded border border-[#D6D3C9] bg-[#FFFFFF] p-7 hover:border-[#111317]">
+          <div>
+            <div class="flex items-center justify-between font-mono text-xs text-[#555A64]">
+              <span>{ins.updatedAt}</span>
+              <span>{ins.readingTime}</span>
+            </div>
+            <h2 class="mt-4 font-display text-xl font-bold leading-snug text-[#111317]">
+              <a
+                href={localizePath(locale, `/insights/${ins.slug}`)}
+                class="transition-colors group-hover:text-[#E63E1C]"
+              >
+                {ins.title}
+              </a>
+            </h2>
+            <p class="mt-3 text-sm leading-relaxed text-[#4E535D]">{ins.excerpt}</p>
+          </div>
+
+          <div class="mt-6 flex items-center justify-between border-t border-[#ECEAE3] pt-4 text-xs">
+            <span class="font-mono text-[#555A64]">{AGENCY.founder.name}</span>
+            <a
+              href={localizePath(locale, `/insights/${ins.slug}`)}
+              class="editorial-link font-display text-sm font-semibold text-[#111317] group-hover:text-[#E63E1C]"
+            >
+              {copy.home.readGuide} →
+            </a>
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+</BaseLayout>

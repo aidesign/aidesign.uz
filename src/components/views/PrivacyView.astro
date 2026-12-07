@@ -1,0 +1,64 @@
+---
+import { UI_COPY } from "../../data/ui-copy";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { localizePath, type Locale } from "../../lib/i18n";
+import { buildBaseGraph, buildBreadcrumbNode } from "../../lib/schema";
+import { resolvePublicOrigin } from "../../lib/seo";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const copy = UI_COPY[locale];
+const origin = resolvePublicOrigin(Astro.url.origin);
+
+const baseGraph = buildBaseGraph(origin, locale);
+const graph = {
+  ...baseGraph,
+  "@graph": [
+    ...baseGraph["@graph"],
+    buildBreadcrumbNode(origin, [
+      { name: copy.serviceDetail.breadcrumbHome, path: localizePath(locale, "/") },
+      { name: copy.privacyPage.h1, path: localizePath(locale, "/privacy") },
+    ]),
+  ],
+};
+---
+
+<BaseLayout
+  locale={locale}
+  title={copy.privacyPage.h1}
+  description={copy.privacyPage.intro}
+  ogSlug={`privacy-${locale}`}
+  jsonLd={graph}
+>
+  <section class="border-b border-[#232732] bg-[#0B0C0F] py-16 text-[#F4F3EE]">
+    <div class="site-wrap max-w-4xl">
+      <p class="font-mono text-xs font-semibold uppercase tracking-widest text-[#E63E1C]">
+        {copy.privacyPage.eyebrow}
+      </p>
+      <h1 class="mt-4 font-display text-3xl font-bold leading-tight text-[#FFFFFF] sm:text-4xl">
+        {copy.privacyPage.h1}
+      </h1>
+      <p class="mt-4 font-mono text-xs text-[#9BA0AA]">{copy.privacyPage.updated}</p>
+    </div>
+  </section>
+
+  <section class="bg-[#F4F3EE] py-16 lg:py-20">
+    <div class="site-wrap max-w-4xl">
+      <div class="rounded border border-[#D6D3C9] bg-[#FFFFFF] p-7 sm:p-10">
+        <p class="text-base leading-relaxed text-[#111317]">{copy.privacyPage.intro}</p>
+
+        <div class="mt-8 space-y-7">
+          {copy.privacyPage.sections.map((section) => (
+            <section>
+              <h2 class="font-display text-lg font-bold text-[#111317]">{section.title}</h2>
+              <p class="mt-2 text-sm leading-relaxed text-[#4E535D]">{section.body}</p>
+            </section>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

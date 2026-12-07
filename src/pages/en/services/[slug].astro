@@ -1,0 +1,5 @@
+---
+import ServiceDetailView from "../../../components/views/ServiceDetailView.astro";
+const slug = Astro.params.slug ?? "";
+---
+<ServiceDetailView locale="en" slug={slug} />

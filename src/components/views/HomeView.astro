@@ -1,0 +1,440 @@
+---
+import { AGENCY, PILLARS } from "../../data/agency";
+import { UI_COPY } from "../../data/ui-copy";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getInsights, getProjects, getServices } from "../../lib/content";
+import { localizePath, type Locale } from "../../lib/i18n";
+import { buildBaseGraph, buildFaqNode } from "../../lib/schema";
+import { resolvePublicOrigin } from "../../lib/seo";
+import HeroTopologyCanvas from "../islands/HeroTopologyCanvas";
+import ProjectBriefWizard from "../islands/ProjectBriefWizard";
+import ServiceMatrix from "../islands/ServiceMatrix";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const copy = UI_COPY[locale];
+const origin = resolvePublicOrigin(Astro.url.origin);
+
+const [services, projects, insights] = await Promise.all([
+  getServices(locale, Astro),
+  getProjects(locale, Astro),
+  getInsights(locale, Astro),
+]);
+
+const baseGraph = buildBaseGraph(origin, locale);
+const homeGraph = {
+  ...baseGraph,
+  "@graph": [...baseGraph["@graph"], buildFaqNode(copy.home.faqs)],
+};
+
+const serviceCards = services.map((s) => {
+  const pillarDef = PILLARS.find((p) => p.slug === s.pillar);
+  return {
+    slug: s.slug,
+    code: s.code,
+    pillar: s.pillar,
+    pillarLabel: pillarDef ? pillarDef.locales[locale].shortLabel : s.pillar,
+    title: s.title,
+    tagline: s.tagline,
+    timeline: s.timeline,
+    techStack: s.techStack,
+    href: localizePath(locale, `/services/${s.slug}`),
+    briefHref: `${localizePath(locale, "/contact")}?service=${s.slug}`,
+  };
+});
+
+const pillarFilters = PILLARS.map((p) => ({
+  slug: p.slug,
+  index: p.index,
+  label: p.locales[locale].label,
+  shortLabel: p.locales[locale].shortLabel,
+}));
+
+const wizardServices = services.map((s) => ({
+  slug: s.slug,
+  code: s.code,
+  title: s.title,
+}));
+---
+
+<BaseLayout
+  locale={locale}
+  title={`${AGENCY.brandName} — ${copy.siteTagline}`}
+  description={copy.hero.lead}
+  ogSlug={`home-${locale}`}
+  jsonLd={homeGraph}
+>
+  <!-- 00 · HERO (Obsidian architectural canvas with Three.js GLSL topology) -->
+  <section class="relative flex min-h-[calc(100svh-4.5rem)] flex-col justify-between overflow-hidden bg-[#0B0C0F] text-[#F4F3EE]">
+    <HeroTopologyCanvas
+      client:idle
+      pauseLabel={copy.hero.pauseMotion}
+      playLabel={copy.hero.playMotion}
+    />
+
+    <div class="site-wrap relative z-10 flex flex-1 flex-col justify-center py-16 lg:py-24">
+      <div class="max-w-4xl">
+        <p
+          data-hero-enter
+          class="inline-flex items-center gap-2.5 rounded border border-[#2A2F3D] bg-[#14161C]/90 px-3.5 py-1.5 font-mono text-xs tracking-wider text-[#D0D4DD]"
+        >
+          <span aria-hidden="true" class="h-2 w-2 rounded-full bg-[#E63E1C]"></span>
+          <span>{copy.hero.eyebrow}</span>
+        </p>
+
+        <h1
+          data-hero-enter
+          class="mt-6 font-display text-4xl font-bold leading-[1.06] tracking-tight text-[#FFFFFF] sm:text-5xl lg:text-[3.75rem]"
+        >
+          {copy.hero.h1}
+        </h1>
+
+        <p
+          data-hero-enter
+          class="mt-6 max-w-2xl text-base leading-relaxed text-[#C2C7D1] sm:text-lg"
+        >
+          {copy.hero.lead}
+        </p>
+
+        <div data-hero-enter class="mt-9 flex flex-wrap items-center gap-3.5">
+          <a href="#project-brief" class="btn-primary">
+            <span>{copy.hero.primaryCta}</span>
+            <span aria-hidden="true">→</span>
+          </a>
+          <a href={localizePath(locale, "/services")} class="btn-secondary-dark">
+            {copy.hero.secondaryCta}
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom authority fact bar -->
+    <div class="relative z-10 border-t border-[#232732] bg-[#0B0C0F]/90 backdrop-blur-sm">
+      <div class="site-wrap grid grid-cols-2 gap-6 py-6 lg:grid-cols-4">
+        {copy.hero.facts.map((fact) => (
+          <div>
+            <p class="font-mono text-[11px] uppercase tracking-wider text-[#8C92A0]">
+              {fact.label}
+            </p>
+            <p class="mt-1 font-display text-sm font-semibold text-[#F4F3EE] sm:text-base">
+              {fact.value}
+            </p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- 01 · SERVICES MATRIX (Alabaster editorial) -->
+  <section class="border-b border-[#D6D3C9] bg-[#F4F3EE] py-20 lg:py-28">
+    <div class="site-wrap">
+      <div data-reveal class="mb-12 grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-end">
+        <div class="lg:col-span-7">
+          <p class="font-mono text-xs font-semibold uppercase tracking-widest text-[#E63E1C]">
+            {copy.home.servicesEyebrow}
+          </p>
+          <h2 class="mt-3 font-display text-3xl font-bold leading-tight text-[#111317] sm:text-4xl">
+            {copy.home.servicesHeading}
+          </h2>
+        </div>
+        <div class="lg:col-span-5">
+          <p class="text-sm leading-relaxed text-[#4E535D] sm:text-base">
+            {copy.home.servicesLead}
+          </p>
+        </div>
+      </div>
+
+      <ServiceMatrix
+        client:visible
+        services={serviceCards}
+        pillars={pillarFilters}
+        allLabel={copy.home.allPillars}
+        exploreLabel={copy.home.exploreService}
+      />
+
+      <div class="mt-10 flex justify-start">
+        <a href={localizePath(locale, "/services")} class="btn-secondary-light">
+          <span>{copy.home.viewAllServices}</span>
+          <span aria-hidden="true">→</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 · VERIFIED CASE STUDIES (Obsidian contrast band) -->
+  <section class="border-b border-[#232732] bg-[#0B0C0F] py-20 text-[#F4F3EE] lg:py-28">
+    <div class="site-wrap">
+      <div data-reveal class="mb-12 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+        <div class="max-w-2xl">
+          <p class="font-mono text-xs font-semibold uppercase tracking-widest text-[#E63E1C]">
+            {copy.home.workEyebrow}
+          </p>
+          <h2 class="mt-3 font-display text-3xl font-bold leading-tight text-[#FFFFFF] sm:text-4xl">
+            {copy.home.workHeading}
+          </h2>
+          <p class="mt-4 text-sm leading-relaxed text-[#A7ADB9] sm:text-base">
+            {copy.home.workLead}
+          </p>
+        </div>
+        <a href={localizePath(locale, "/work")} class="btn-secondary-dark shrink-0">
+          <span>{copy.home.viewAllWork}</span>
+          <span aria-hidden="true">→</span>
+        </a>
+      </div>
+
+      <div class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-6">
+        {projects.map((proj, idx) => (
+          <article
+            data-reveal
+            class={`arch-card group flex flex-col justify-between rounded border border-[#252934] bg-[#14161C] p-6 hover:border-[#F4F3EE] ${
+              idx < 2 ? "lg:col-span-3" : "lg:col-span-2"
+            }`}
+          >
+            <div>
+              <div class="flex items-center justify-between gap-2 border-b border-[#232732] pb-4">
+                <span class="font-mono text-[11px] uppercase tracking-wider text-[#E63E1C]">
+                  {proj.accentLabel}
+                </span>
+                <span class="font-mono text-xs text-[#8C92A0] tabular-nums">
+                  0{proj.sortOrder}
+                </span>
+              </div>
+
+              <h3 class="mt-5 font-display text-xl font-bold leading-snug text-[#FFFFFF]">
+                <a
+                  href={localizePath(locale, `/work/${proj.slug}`)}
+                  class="transition-colors group-hover:text-[#E63E1C]"
+                >
+                  {proj.client}
+                </a>
+              </h3>
+
+              <p class="mt-2 font-mono text-xs text-[#9BA0AA]">{proj.scope}</p>
+
+              <p class="mt-4 text-sm leading-relaxed text-[#C2C7D1]">{proj.summary}</p>
+            </div>
+
+            <div class="mt-6 flex items-center justify-between border-t border-[#232732] pt-4">
+              <div class="flex flex-wrap gap-1.5">
+                {proj.scopeTags.slice(0, 2).map((tag) => (
+                  <span class="rounded bg-[#1D212B] px-2 py-0.5 font-mono text-[11px] text-[#B8BECB]">
+                    {tag}
+                  </span>
+                ))}
+              </div>
+              <a
+                href={localizePath(locale, `/work/${proj.slug}`)}
+                class="editorial-link shrink-0 font-display text-sm font-semibold text-[#F4F3EE] group-hover:text-[#E63E1C]"
+              >
+                <span>{copy.home.viewCase}</span>
+                <span aria-hidden="true">→</span>
+              </a>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 · ENGINEERING PROCESS (Alabaster structured 4-stage cadence) -->
+  <section class="border-b border-[#D6D3C9] bg-[#F4F3EE] py-20 lg:py-28">
+    <div class="site-wrap">
+      <div data-reveal class="mb-12 max-w-2xl">
+        <p class="font-mono text-xs font-semibold uppercase tracking-widest text-[#E63E1C]">
+          {copy.home.processEyebrow}
+        </p>
+        <h2 class="mt-3 font-display text-3xl font-bold leading-tight text-[#111317] sm:text-4xl">
+          {copy.home.processHeading}
+        </h2>
+        <p class="mt-4 text-sm leading-relaxed text-[#4E535D] sm:text-base">
+          {copy.home.processLead}
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
+        {copy.processSteps.map((step) => (
+          <div
+            data-reveal
+            class="flex flex-col justify-between rounded border border-[#D6D3C9] bg-[#FFFFFF] p-6"
+          >
+            <div>
+              <div class="flex items-center justify-between border-b border-[#ECEAE3] pb-3">
+                <span class="font-mono text-2xl font-bold text-[#E63E1C] tabular-nums">
+                  {step.number}
+                </span>
+                <span class="font-mono text-[10px] uppercase tracking-wider text-[#555A64]">
+                  {step.phase}
+                </span>
+              </div>
+              <h3 class="mt-5 font-display text-lg font-bold leading-snug text-[#111317]">
+                {step.title}
+              </h3>
+              <p class="mt-3 text-sm leading-relaxed text-[#4E535D]">{step.summary}</p>
+            </div>
+            <ul class="mt-6 space-y-1.5 border-t border-[#ECEAE3] pt-4 font-mono text-xs text-[#2A2E37]">
+              {step.outputs.map((out) => (
+                <li class="flex items-center gap-2">
+                  <span aria-hidden="true" class="text-[#E63E1C]">■</span>
+                  <span>{out}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 · AUTHORITATIVE INSIGHTS (Alabaster subtle surface) -->
+  <section class="border-b border-[#D6D3C9] bg-[#EAE8E1] py-20 lg:py-24">
+    <div class="site-wrap">
+      <div data-reveal class="mb-10 flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+        <div class="max-w-2xl">
+          <p class="font-mono text-xs font-semibold uppercase tracking-widest text-[#E63E1C]">
+            {copy.home.insightsEyebrow}
+          </p>
+          <h2 class="mt-3 font-display text-3xl font-bold leading-tight text-[#111317] sm:text-4xl">
+            {copy.home.insightsHeading}
+          </h2>
+          <p class="mt-3 text-sm leading-relaxed text-[#4E535D] sm:text-base">
+            {copy.home.insightsLead}
+          </p>
+        </div>
+        <a href={localizePath(locale, "/insights")} class="btn-secondary-light shrink-0">
+          <span>{copy.nav.insights}</span>
+          <span aria-hidden="true">→</span>
+        </a>
+      </div>
+
+      <div class="grid grid-cols-1 gap-5 lg:grid-cols-3">
+        {insights.map((ins) => (
+          <article
+            data-reveal
+            class="arch-card group flex flex-col justify-between rounded border border-[#D6D3C9] bg-[#FFFFFF] p-6 hover:border-[#111317]"
+          >
+            <div>
+              <div class="flex items-center justify-between font-mono text-xs text-[#555A64]">
+                <span>{ins.updatedAt}</span>
+                <span>{ins.readingTime}</span>
+              </div>
+              <h3 class="mt-4 font-display text-lg font-bold leading-snug text-[#111317]">
+                <a
+                  href={localizePath(locale, `/insights/${ins.slug}`)}
+                  class="transition-colors group-hover:text-[#E63E1C]"
+                >
+                  {ins.title}
+                </a>
+              </h3>
+              <p class="mt-3 text-sm leading-relaxed text-[#4E535D]">{ins.excerpt}</p>
+            </div>
+            <div class="mt-6 border-t border-[#ECEAE3] pt-4">
+              <a
+                href={localizePath(locale, `/insights/${ins.slug}`)}
+                class="editorial-link font-display text-sm font-semibold text-[#111317] group-hover:text-[#E63E1C]"
+              >
+                <span>{copy.home.readGuide}</span>
+                <span aria-hidden="true">→</span>
+              </a>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 · FAQ ACCORDION (Obsidian — 1:1 synced with FAQPage JSON-LD) -->
+  <section class="border-b border-[#232732] bg-[#0B0C0F] py-20 text-[#F4F3EE] lg:py-24">
+    <div class="site-wrap grid grid-cols-1 gap-10 lg:grid-cols-12">
+      <div class="lg:col-span-5">
+        <p class="font-mono text-xs font-semibold uppercase tracking-widest text-[#E63E1C]">
+          {copy.home.faqEyebrow}
+        </p>
+        <h2 class="mt-3 font-display text-3xl font-bold leading-tight text-[#FFFFFF]">
+          {copy.home.faqHeading}
+        </h2>
+      </div>
+
+      <div class="space-y-3 lg:col-span-7">
+        {copy.home.faqs.map((faq) => (
+          <details class="group rounded border border-[#252934] bg-[#14161C] p-5 open:border-[#E63E1C]">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-display text-base font-semibold text-[#FFFFFF]">
+              <span>{faq.question}</span>
+              <span
+                aria-hidden="true"
+                class="font-mono text-lg text-[#E63E1C] transition-transform group-open:rotate-45"
+              >
+                +
+              </span>
+            </summary>
+            <p class="mt-4 text-sm leading-relaxed text-[#C2C7D1]">{faq.answer}</p>
+          </details>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- 06 · INTERACTIVE PROJECT BRIEF WIZARD -->
+  <section id="project-brief" class="bg-[#F4F3EE] py-20 lg:py-28">
+    <div class="site-wrap grid grid-cols-1 gap-10 lg:grid-cols-12">
+      <div class="lg:col-span-4">
+        <p class="font-mono text-xs font-semibold uppercase tracking-widest text-[#E63E1C]">
+          {copy.home.briefEyebrow}
+        </p>
+        <h2 class="mt-3 font-display text-3xl font-bold leading-tight text-[#111317]">
+          {copy.home.briefHeading}
+        </h2>
+        <p class="mt-4 text-sm leading-relaxed text-[#4E535D]">{copy.home.briefLead}</p>
+
+        <div class="mt-8 space-y-3 border-t border-[#D6D3C9] pt-6 text-sm">
+          <div>
+            <p class="font-mono text-[11px] uppercase tracking-wider text-[#555A64]">
+              {copy.contactPage.officeLabel}
+            </p>
+            <p class="mt-1 font-medium text-[#111317]">{AGENCY.address.formatted[locale]}</p>
+          </div>
+          <div>
+            <p class="font-mono text-[11px] uppercase tracking-wider text-[#555A64]">
+              {copy.contactPage.phoneLabel}
+            </p>
+            <a href={AGENCY.phoneHref} class="mt-1 inline-block font-mono font-medium text-[#111317] hover:text-[#E63E1C]">
+              {AGENCY.phone}
+            </a>
+          </div>
+          <div class="flex flex-wrap gap-2 pt-2">
+            <a
+              href={AGENCY.telegramUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-secondary-light !min-h-10 !px-3.5 !text-xs"
+            >
+              Telegram {AGENCY.telegramHandle}
+            </a>
+            <a
+              href={AGENCY.bookingUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-secondary-light !min-h-10 !px-3.5 !text-xs"
+            >
+              Cal.com →
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-8">
+        <ProjectBriefWizard
+          client:visible
+          locale={locale}
+          sourcePath={Astro.url.pathname}
+          services={wizardServices}
+          copy={copy.wizard}
+          bookingUrl={AGENCY.bookingUrl}
+          privacyHref={localizePath(locale, "/privacy")}
+        />
+      </div>
+    </div>
+  </section>
+</BaseLayout>

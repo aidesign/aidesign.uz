@@ -1,0 +1,125 @@
+---
+import { AGENCY } from "../../data/agency";
+import { UI_COPY } from "../../data/ui-copy";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { localizePath, type Locale } from "../../lib/i18n";
+import { buildBaseGraph, buildBreadcrumbNode } from "../../lib/schema";
+import { resolvePublicOrigin } from "../../lib/seo";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const copy = UI_COPY[locale];
+const origin = resolvePublicOrigin(Astro.url.origin);
+
+const baseGraph = buildBaseGraph(origin, locale);
+const graph = {
+  ...baseGraph,
+  "@graph": [
+    ...baseGraph["@graph"],
+    buildBreadcrumbNode(origin, [
+      { name: copy.serviceDetail.breadcrumbHome, path: localizePath(locale, "/") },
+      { name: copy.nav.about, path: localizePath(locale, "/about") },
+    ]),
+  ],
+};
+---
+
+<BaseLayout
+  locale={locale}
+  title={copy.aboutPage.h1}
+  description={copy.aboutPage.lead}
+  ogSlug={`about-${locale}`}
+  jsonLd={graph}
+>
+  <section class="border-b border-[#232732] bg-[#0B0C0F] py-16 text-[#F4F3EE] lg:py-24">
+    <div class="site-wrap">
+      <p class="font-mono text-xs font-semibold uppercase tracking-widest text-[#E63E1C]">
+        {copy.aboutPage.eyebrow}
+      </p>
+      <h1 class="mt-4 max-w-4xl font-display text-4xl font-bold leading-tight text-[#FFFFFF] sm:text-5xl">
+        {copy.aboutPage.h1}
+      </h1>
+      <p class="mt-5 max-w-2xl text-base leading-relaxed text-[#C2C7D1]">
+        {copy.aboutPage.lead}
+      </p>
+    </div>
+  </section>
+
+  <section class="border-b border-[#D6D3C9] bg-[#F4F3EE] py-16 lg:py-24">
+    <div class="site-wrap grid grid-cols-1 gap-10 lg:grid-cols-12">
+      <div class="space-y-4 lg:col-span-7">
+        <h2 class="font-display text-2xl font-bold text-[#111317] sm:text-3xl">
+          {copy.aboutPage.missionHeading}
+        </h2>
+        {copy.aboutPage.missionBody.map((p) => (
+          <p class="text-base leading-relaxed text-[#353942]">{p}</p>
+        ))}
+
+        <div class="mt-8 rounded border border-[#D6D3C9] bg-[#FFFFFF] p-6">
+          <p class="font-mono text-xs font-semibold uppercase tracking-widest text-[#E63E1C]">
+            {copy.aboutPage.leadershipHeading}
+          </p>
+          <h3 class="mt-2 font-display text-xl font-bold text-[#111317]">
+            {AGENCY.founder.name}
+          </h3>
+          <p class="font-mono text-xs text-[#555A64]">{AGENCY.founder.role[locale]}</p>
+          <p class="mt-4 text-sm leading-relaxed text-[#4E535D]">
+            {copy.aboutPage.leadershipBio}
+          </p>
+        </div>
+      </div>
+
+      <aside class="space-y-6 lg:col-span-5">
+        <div class="rounded border border-[#252934] bg-[#0B0C0F] p-7 text-[#F4F3EE]">
+          <p class="font-mono text-xs uppercase tracking-widest text-[#E63E1C]">
+            {AGENCY.coordinates.lat}° N, {AGENCY.coordinates.lng}° E
+          </p>
+          <h2 class="mt-3 font-display text-xl font-bold text-[#FFFFFF]">
+            {copy.aboutPage.andijanHeading}
+          </h2>
+          <p class="mt-3 text-sm leading-relaxed text-[#C2C7D1]">
+            {copy.aboutPage.andijanBody}
+          </p>
+          <div class="mt-6 space-y-2 border-t border-[#232732] pt-5 font-mono text-xs text-[#A7ADB9]">
+            <p>{AGENCY.address.formatted[locale]}</p>
+            <p>
+              <a href={AGENCY.phoneHref} class="text-[#FFFFFF] hover:text-[#E63E1C]">
+                {AGENCY.phone}
+              </a>
+            </p>
+            <p>
+              <a href={`mailto:${AGENCY.email}`} class="text-[#FFFFFF] hover:text-[#E63E1C]">
+                {AGENCY.email}
+              </a>
+            </p>
+          </div>
+          <div class="mt-6">
+            <a href={localizePath(locale, "/contact")} class="btn-primary w-full">
+              {copy.nav.startProject} →
+            </a>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="bg-[#FFFFFF] py-16 lg:py-24">
+    <div class="site-wrap">
+      <h2 class="font-display text-2xl font-bold text-[#111317] sm:text-3xl">
+        {copy.aboutPage.principlesHeading}
+      </h2>
+      <div class="mt-8 grid grid-cols-1 gap-5 md:grid-cols-3">
+        {copy.aboutPage.principles.map((item) => (
+          <div class="rounded border border-[#D6D3C9] bg-[#F4F3EE] p-6">
+            <span class="font-mono text-lg font-bold text-[#E63E1C]">{item.code}</span>
+            <h3 class="mt-3 font-display text-lg font-bold text-[#111317]">{item.title}</h3>
+            <p class="mt-2 text-sm leading-relaxed text-[#4E535D]">{item.body}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,112 @@
+---
+import { PILLARS } from "../../data/agency";
+import { UI_COPY } from "../../data/ui-copy";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getServices } from "../../lib/content";
+import { localizePath, type Locale } from "../../lib/i18n";
+import { buildBaseGraph, buildBreadcrumbNode } from "../../lib/schema";
+import { resolvePublicOrigin } from "../../lib/seo";
+import ServiceDiagram from "../ServiceDiagram.astro";
+import ServiceMatrix from "../islands/ServiceMatrix";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const copy = UI_COPY[locale];
+const origin = resolvePublicOrigin(Astro.url.origin);
+const services = await getServices(locale, Astro);
+
+const baseGraph = buildBaseGraph(origin, locale);
+const graph = {
+  ...baseGraph,
+  "@graph": [
+    ...baseGraph["@graph"],
+    buildBreadcrumbNode(origin, [
+      { name: copy.serviceDetail.breadcrumbHome, path: localizePath(locale, "/") },
+      { name: copy.nav.services, path: localizePath(locale, "/services") },
+    ]),
+  ],
+};
+
+const serviceCards = services.map((s) => {
+  const pillarDef = PILLARS.find((p) => p.slug === s.pillar);
+  return {
+    slug: s.slug,
+    code: s.code,
+    pillar: s.pillar,
+    pillarLabel: pillarDef ? pillarDef.locales[locale].shortLabel : s.pillar,
+    title: s.title,
+    tagline: s.tagline,
+    timeline: s.timeline,
+    techStack: s.techStack,
+    href: localizePath(locale, `/services/${s.slug}`),
+    briefHref: `${localizePath(locale, "/contact")}?service=${s.slug}`,
+  };
+});
+
+const pillarFilters = PILLARS.map((p) => ({
+  slug: p.slug,
+  index: p.index,
+  label: p.locales[locale].label,
+  shortLabel: p.locales[locale].shortLabel,
+}));
+---
+
+<BaseLayout
+  locale={locale}
+  title={`${copy.nav.services} (12)`}
+  description={copy.home.servicesLead}
+  ogSlug={`services-${locale}`}
+  jsonLd={graph}
+>
+  <section class="border-b border-[#232732] bg-[#0B0C0F] py-16 text-[#F4F3EE] lg:py-24">
+    <div class="site-wrap">
+      <p class="font-mono text-xs font-semibold uppercase tracking-widest text-[#E63E1C]">
+        {copy.home.servicesEyebrow}
+      </p>
+      <h1 class="mt-4 max-w-4xl font-display text-4xl font-bold leading-tight text-[#FFFFFF] sm:text-5xl">
+        {copy.home.servicesHeading}
+      </h1>
+      <p class="mt-5 max-w-2xl text-base leading-relaxed text-[#C2C7D1]">
+        {copy.home.servicesLead}
+      </p>
+    </div>
+  </section>
+
+  <!-- 4 Pillar Architectural Overview -->
+  <section class="border-b border-[#D6D3C9] bg-[#EAE8E1] py-16">
+    <div class="site-wrap grid grid-cols-1 gap-6 md:grid-cols-2">
+      {PILLARS.map((pillar) => (
+        <div class="rounded border border-[#D6D3C9] bg-[#FFFFFF] p-6">
+          <div class="mb-4 flex items-center justify-between">
+            <span class="font-mono text-xs font-semibold text-[#E63E1C]">
+              {pillar.index} / {pillar.locales[locale].shortLabel}
+            </span>
+          </div>
+          <h2 class="font-display text-xl font-bold text-[#111317]">
+            {pillar.locales[locale].label}
+          </h2>
+          <p class="mt-2 mb-5 text-sm leading-relaxed text-[#4E535D]">
+            {pillar.locales[locale].summary}
+          </p>
+          <ServiceDiagram pillar={pillar.slug} />
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <!-- Interactive 12-service catalog -->
+  <section class="bg-[#F4F3EE] py-20 lg:py-24">
+    <div class="site-wrap">
+      <ServiceMatrix
+        client:visible
+        services={serviceCards}
+        pillars={pillarFilters}
+        allLabel={copy.home.allPillars}
+        exploreLabel={copy.home.exploreService}
+      />
+    </div>
+  </section>
+</BaseLayout>
