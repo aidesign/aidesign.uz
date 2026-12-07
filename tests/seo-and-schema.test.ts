@@ -1,0 +1,108 @@
+import { describe, expect, it } from "vitest";
+import { getInsights, getProjects, getServices } from "../src/lib/content";
+import { renderLlmsFullTxt, renderLlmsTxt, renderServicesMd } from "../src/lib/llms";
+import {
+  buildBaseGraph,
+  buildInsightGraph,
+  buildProjectGraph,
+  buildServiceGraph,
+} from "../src/lib/schema";
+import { buildSeoMetadata } from "../src/lib/seo";
+
+describe("EmDash resilient content layer", () => {
+  it("falls back cleanly to complete trilingual data when EmDash runtime is unavailable or unseeded", async () => {
+    const uzServices = await getServices("uz");
+    const ruProjects = await getProjects("ru");
+    const enInsights = await getInsights("en");
+
+    expect(uzServices).toHaveLength(12);
+    expect(ruProjects).toHaveLength(5);
+    expect(enInsights).toHaveLength(3);
+  });
+});
+
+describe("SEO metadata & reciprocal hreflang", () => {
+  it("builds self-referencing canonical, locale OG tags, and 4 hreflang alternates", () => {
+    const meta = buildSeoMetadata({
+      origin: "https://aidesign.uz/",
+      pathname: "/en/services/seo-geo-aeo/",
+      locale: "en",
+      title: "SEO, GEO & AEO Optimization",
+      description: "Rank on Google and Yandex and get cited in ChatGPT, Perplexity, and AI Overviews.",
+    });
+
+    expect(meta.canonical).toBe("https://aidesign.uz/en/services/seo-geo-aeo");
+    expect(meta.ogLocale).toBe("en_US");
+    expect(meta.ogAlternateLocales).toEqual(["uz_UZ", "ru_RU"]);
+    expect(meta.alternates).toHaveLength(4);
+    expect(meta.alternates.find((a) => a.hreflang === "en")?.href).toBe(meta.canonical);
+    expect(meta.alternates.find((a) => a.hreflang === "x-default")?.href).toBe(
+      "https://aidesign.uz/services/seo-geo-aeo",
+    );
+  });
+});
+
+describe("SSR JSON-LD @graph schemas", () => {
+  it("emits verified Andijan Organization/ProfessionalService without fabricated office hours", () => {
+    const graph = buildBaseGraph("https://aidesign.uz", "uz");
+    const org = graph["@graph"].find(
+      (n) => n["@id"] === "https://aidesign.uz/#organization",
+    ) as Record<string, unknown>;
+
+    expect(org).toBeDefined();
+    expect(org.name).toBe("AIdesign");
+    expect(org.telephone).toBe("+998 88 900 02 03");
+    expect(org.openingHoursSpecification).toBeUndefined();
+    expect((org.geo as Record<string, unknown>).latitude).toBe(40.7821);
+    expect(
+      ((org.hasOfferCatalog as Record<string, unknown>).itemListElement as unknown[]).length,
+    ).toBe(12);
+  });
+
+  it("emits Service, FAQPage, and BreadcrumbList on service detail pages", async () => {
+    const [odoo] = (await getServices("en")).filter((s) => s.slug === "odoo-erp");
+    const graph = buildServiceGraph("https://aidesign.uz", "en", odoo);
+    const types = graph["@graph"].map((n) => n["@type"]);
+
+    expect(types).toContain("Service");
+    expect(types).toContain("FAQPage");
+    expect(types).toContain("BreadcrumbList");
+  });
+
+  it("emits CreativeWork on project pages and Article on insights pages", async () => {
+    const [rekap] = (await getProjects("en")).filter((p) => p.slug === "rekap-ai");
+    const [guide] = await getInsights("en");
+
+    const projectGraph = buildProjectGraph("https://aidesign.uz", "en", rekap);
+    const insightGraph = buildInsightGraph("https://aidesign.uz", "en", guide);
+
+    expect(projectGraph["@graph"].map((n) => n["@type"])).toContain("CreativeWork");
+    expect(insightGraph["@graph"].map((n) => n["@type"])).toContain("Article");
+    expect(insightGraph["@graph"].map((n) => n["@type"])).toContain("FAQPage");
+  });
+});
+
+describe("GEO / AEO machine-readable endpoints", () => {
+  it("renders complete /llms.txt, /llms-full.txt, and /services.md with all 12 services and 5 projects", async () => {
+    const services = await getServices("en");
+    const projects = await getProjects("en");
+    const insights = await getInsights("en");
+
+    const llms = renderLlmsTxt("https://aidesign.uz");
+    const full = renderLlmsFullTxt("https://aidesign.uz", { services, projects, insights });
+    const servicesMd = renderServicesMd("https://aidesign.uz", services);
+
+    expect(llms).toContain("# AIdesign");
+    expect(llms).toContain("Andijan, Uzbekistan");
+    expect(llms).toContain("https://aidesign.uz/services/odoo-erp");
+    expect(llms).toContain("https://aidesign.uz/services/chatgpt-ads");
+
+    for (const s of services) {
+      expect(full).toContain(s.title);
+      expect(servicesMd).toContain(s.title);
+    }
+    for (const p of projects) {
+      expect(full).toContain(p.title);
+    }
+  });
+});
