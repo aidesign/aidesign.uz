@@ -1,0 +1,176 @@
+---
+import { createPublicPageContext } from "emdash/page";
+import { EmDashBodyEnd, EmDashBodyStart, EmDashHead } from "emdash/ui";
+import "../styles/global.css";
+import { AGENCY } from "../data/agency";
+import { UI_COPY } from "../data/ui-copy";
+import type { CmsContentRef } from "../lib/content";
+import {
+  LOCALE_LABELS,
+  LOCALES,
+  localizePath,
+  stripLocalePrefix,
+  type Locale,
+} from "../lib/i18n";
+import { buildBaseGraph, type JsonLdGraph } from "../lib/schema";
+import { buildSeoMetadata, resolvePublicOrigin } from "../lib/seo";
+import Footer from "../components/Footer.astro";
+import HeaderNav from "../components/islands/HeaderNav";
+
+interface Props {
+  locale: Locale;
+  title: string;
+  description: string;
+  ogSlug?: string;
+  ogType?: "website" | "article";
+  noindex?: boolean;
+  cmsContent?: CmsContentRef;
+  jsonLd?: JsonLdGraph;
+}
+
+const {
+  locale,
+  title,
+  description,
+  ogSlug,
+  ogType = "website",
+  noindex = false,
+  cmsContent,
+  jsonLd,
+} = Astro.props;
+
+const copy = UI_COPY[locale];
+const origin = resolvePublicOrigin(Astro.url.origin);
+const seo = buildSeoMetadata({
+  origin,
+  pathname: Astro.url.pathname,
+  locale,
+  title,
+  description,
+  ogSlug,
+  ogType,
+  noindex,
+});
+
+const schemaGraph = jsonLd ?? buildBaseGraph(origin, locale);
+const canonicalBasePath = stripLocalePrefix(Astro.url.pathname);
+
+const navItems = [
+  {
+    label: copy.nav.services,
+    href: localizePath(locale, "/services"),
+    active: canonicalBasePath.startsWith("/services"),
+  },
+  {
+    label: copy.nav.work,
+    href: localizePath(locale, "/work"),
+    active: canonicalBasePath.startsWith("/work"),
+  },
+  {
+    label: copy.nav.process,
+    href: localizePath(locale, "/process"),
+    active: canonicalBasePath === "/process",
+  },
+  {
+    label: copy.nav.insights,
+    href: localizePath(locale, "/insights"),
+    active: canonicalBasePath.startsWith("/insights"),
+  },
+  {
+    label: copy.nav.about,
+    href: localizePath(locale, "/about"),
+    active: canonicalBasePath === "/about",
+  },
+];
+
+const localeLinks = LOCALES.map((loc) => ({
+  locale: loc,
+  short: LOCALE_LABELS[loc].short,
+  native: LOCALE_LABELS[loc].native,
+  href: localizePath(loc, canonicalBasePath),
+  active: loc === locale,
+}));
+
+const pageCtx = createPublicPageContext({
+  Astro,
+  kind: cmsContent ? "content" : "custom",
+  pageType: ogType === "article" ? "article" : "website",
+  title: seo.fullTitle,
+  pageTitle: seo.title,
+  description: seo.description,
+  canonical: seo.canonical,
+  image: seo.ogImage,
+  siteName: AGENCY.brandName,
+  content: cmsContent,
+});
+---
+
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0B0C0F" />
+    <title>{seo.fullTitle}</title>
+    {seo.noindex && <meta name="robots" content="noindex, nofollow" />}
+    {!cmsContent && seo.alternates.map((alt) => (
+      <link rel="alternate" hreflang={alt.hreflang} href={alt.href} />
+    ))}
+
+    <!-- Supplemental locale Open Graph tags (EmDashHead emits description, canonical, og:*, twitter:*) -->
+    <meta property="og:locale" content={seo.ogLocale} />
+    {seo.ogAlternateLocales.map((altLoc) => (
+      <meta property="og:locale:alternate" content={altLoc} />
+    ))}
+
+    <!-- Favicon -->
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect width='28' height='28' rx='4' fill='%230B0C0F'/%3E%3Cpath d='M7 20L13.5 7.5H15.8L21 20H18.1L16.9 16.9H11.1L9.9 20H7Z' fill='%23F4F3EE'/%3E%3Crect x='19' y='6' width='3.5' height='3.5' fill='%23E63E1C'/%3E%3C/svg%3E"
+    />
+
+    <!-- EmDash head contributions (canonical, meta description, OG/Twitter, hreflang for CMS, verification, staging) -->
+    <EmDashHead page={pageCtx} />
+
+    <!-- Deterministic SSR JSON-LD @graph -->
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(schemaGraph)} />
+  </head>
+
+  <body class="flex min-h-screen flex-col bg-[#F4F3EE] text-[#111317]">
+    <EmDashBodyStart page={pageCtx} />
+
+    <a href="#main-content" class="skip-link">{copy.skipToContent}</a>
+
+    <HeaderNav
+      client:load
+      homeHref={localizePath(locale, "/")}
+      contactHref={localizePath(locale, "/contact")}
+      navItems={navItems}
+      localeLinks={localeLinks}
+      labels={{
+        startProject: copy.nav.startProject,
+        openMenu: copy.nav.openMenu,
+        closeMenu: copy.nav.closeMenu,
+        languageLabel: copy.nav.languageLabel,
+      }}
+    />
+
+    <main id="main-content" class="flex-1">
+      <slot />
+    </main>
+
+    <Footer locale={locale} />
+
+    <EmDashBodyEnd page={pageCtx} />
+
+    <script>
+      import { initMotion } from "../scripts/motion";
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initMotion, { once: true });
+      } else {
+        initMotion();
+      }
+    </script>
+  </body>
+</html>

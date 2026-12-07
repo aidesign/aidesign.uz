@@ -1,0 +1,128 @@
+---
+import type { PillarSlug } from "../data/agency";
+
+interface Props {
+  pillar: PillarSlug;
+}
+
+const { pillar } = Astro.props;
+---
+
+<div
+  aria-hidden="true"
+  class="overflow-hidden rounded border border-[#252934] bg-[#0B0C0F] p-6"
+>
+  {pillar === "engineering" && (
+    <svg viewBox="0 0 560 220" class="h-auto w-full" fill="none">
+      <rect x="16" y="20" width="150" height="58" rx="4" stroke="#343A4A" />
+      <text x="32" y="45" fill="#9BA0AA" font-family="monospace" font-size="10">EDGE FRONTEND</text>
+      <text x="32" y="64" fill="#F4F3EE" font-family="sans-serif" font-size="13" font-weight="600">Astro / Webflow / App</text>
+
+      <rect x="206" y="80" width="150" height="60" rx="4" stroke="#E63E1C" fill="#14161C" />
+      <text x="222" y="105" fill="#E63E1C" font-family="monospace" font-size="10">CORE API LAYER</text>
+      <text x="222" y="124" fill="#F4F3EE" font-family="sans-serif" font-size="13" font-weight="600">Workers + D1 + Auth</text>
+
+      <rect x="394" y="20" width="150" height="52" rx="4" stroke="#343A4A" />
+      <text x="410" y="51" fill="#F4F3EE" font-family="monospace" font-size="11">Telegram Mini App</text>
+
+      <rect x="394" y="86" width="150" height="52" rx="4" stroke="#343A4A" />
+      <text x="410" y="117" fill="#F4F3EE" font-family="monospace" font-size="11">iOS / Android App</text>
+
+      <rect x="394" y="152" width="150" height="52" rx="4" stroke="#343A4A" />
+      <text x="410" y="183" fill="#F4F3EE" font-family="monospace" font-size="11">Payme · Click · CRM</text>
+
+      <path d="M166 49 H186 V110 H206" stroke="#5E6575" stroke-width="1.5" />
+      <path d="M356 110 H375 V46 H394" stroke="#E63E1C" stroke-width="1.5" />
+      <path d="M356 110 H394" stroke="#E63E1C" stroke-width="1.5" />
+      <path d="M356 110 H375 V178 H394" stroke="#E63E1C" stroke-width="1.5" />
+      <circle cx="206" cy="110" r="3.5" fill="#E63E1C" />
+    </svg>
+  )}
+
+  {pillar === "enterprise-ai" && (
+    <svg viewBox="0 0 560 220" class="h-auto w-full" fill="none">
+      <rect x="18" y="34" width="136" height="46" rx="4" stroke="#343A4A" />
+      <text x="34" y="62" fill="#F4F3EE" font-family="monospace" font-size="11">CRM · Leads</text>
+      <rect x="18" y="92" width="136" height="46" rx="4" stroke="#343A4A" />
+      <text x="34" y="120" fill="#F4F3EE" font-family="monospace" font-size="11">WMS · Stock</text>
+      <rect x="18" y="150" width="136" height="46" rx="4" stroke="#343A4A" />
+      <text x="34" y="178" fill="#F4F3EE" font-family="monospace" font-size="11">MRP · Finance</text>
+
+      <rect x="206" y="64" width="148" height="92" rx="4" stroke="#E63E1C" fill="#14161C" />
+      <text x="222" y="95" fill="#E63E1C" font-family="monospace" font-size="10">UNIFIED BACKBONE</text>
+      <text x="222" y="118" fill="#F4F3EE" font-family="sans-serif" font-size="14" font-weight="700">Odoo / ERP</text>
+      <text x="222" y="138" fill="#9BA0AA" font-family="monospace" font-size="10">+ AI Orchestration</text>
+
+      <rect x="404" y="42" width="140" height="58" rx="4" stroke="#343A4A" />
+      <text x="420" y="67" fill="#9BA0AA" font-family="monospace" font-size="10">24/7 AGENTS</text>
+      <text x="420" y="86" fill="#F4F3EE" font-family="sans-serif" font-size="12" font-weight="600">UZ / RU / EN RAG</text>
+
+      <rect x="404" y="120" width="140" height="58" rx="4" stroke="#343A4A" />
+      <text x="420" y="145" fill="#9BA0AA" font-family="monospace" font-size="10">LIVE TELEMETRY</text>
+      <text x="420" y="164" fill="#F4F3EE" font-family="sans-serif" font-size="12" font-weight="600">Executive P&amp;L BI</text>
+
+      <path d="M154 57 H180 V110 H206" stroke="#5E6575" stroke-width="1.5" />
+      <path d="M154 115 H206" stroke="#5E6575" stroke-width="1.5" />
+      <path d="M154 173 H180 V110 H206" stroke="#5E6575" stroke-width="1.5" />
+      <path d="M354 110 H380 V71 H404" stroke="#E63E1C" stroke-width="1.5" />
+      <path d="M354 110 H380 V149 H404" stroke="#E63E1C" stroke-width="1.5" />
+    </svg>
+  )}
+
+  {pillar === "design-brand" && (
+    <svg viewBox="0 0 560 220" class="h-auto w-full" fill="none">
+      <line x1="20" y1="40" x2="540" y2="40" stroke="#252934" />
+      <line x1="20" y1="110" x2="540" y2="110" stroke="#252934" />
+      <line x1="20" y1="180" x2="540" y2="180" stroke="#252934" />
+      <line x1="180" y1="16" x2="180" y2="204" stroke="#252934" />
+      <line x1="380" y1="16" x2="380" y2="204" stroke="#252934" />
+
+      <rect x="36" y="54" width="124" height="112" rx="4" stroke="#E63E1C" fill="#14161C" />
+      <text x="52" y="88" fill="#E63E1C" font-family="monospace" font-size="10">01 STRATEGY</text>
+      <text x="52" y="116" fill="#F4F3EE" font-family="sans-serif" font-size="15" font-weight="700">Identity</text>
+      <text x="52" y="138" fill="#9BA0AA" font-family="monospace" font-size="10">UZ · RU · EN</text>
+
+      <rect x="204" y="54" width="152" height="112" rx="4" stroke="#343A4A" fill="#14161C" />
+      <text x="220" y="88" fill="#9BA0AA" font-family="monospace" font-size="10">02 TOKENS</text>
+      <text x="220" y="116" fill="#F4F3EE" font-family="sans-serif" font-size="15" font-weight="700">Figma System</text>
+      <rect x="220" y="132" width="24" height="16" fill="#0B0C0F" stroke="#343A4A" />
+      <rect x="250" y="132" width="24" height="16" fill="#F4F3EE" />
+      <rect x="280" y="132" width="24" height="16" fill="#E63E1C" />
+
+      <rect x="400" y="54" width="128" height="112" rx="4" stroke="#343A4A" fill="#14161C" />
+      <text x="416" y="88" fill="#9BA0AA" font-family="monospace" font-size="10">03 PRODUCT</text>
+      <text x="416" y="116" fill="#F4F3EE" font-family="sans-serif" font-size="15" font-weight="700">UX/UI QA</text>
+      <text x="416" y="138" fill="#9BA0AA" font-family="monospace" font-size="10">WCAG 2.2 AA</text>
+    </svg>
+  )}
+
+  {pillar === "growth-search" && (
+    <svg viewBox="0 0 560 220" class="h-auto w-full" fill="none">
+      <rect x="18" y="20" width="154" height="40" rx="4" stroke="#343A4A" />
+      <text x="34" y="45" fill="#F4F3EE" font-family="monospace" font-size="11">Google · Yandex · Bing</text>
+
+      <rect x="18" y="72" width="154" height="40" rx="4" stroke="#E63E1C" />
+      <text x="34" y="97" fill="#F4F3EE" font-family="monospace" font-size="11">ChatGPT · Perplexity</text>
+
+      <rect x="18" y="124" width="154" height="40" rx="4" stroke="#343A4A" />
+      <text x="34" y="149" fill="#F4F3EE" font-family="monospace" font-size="11">Meta Ads · SMM</text>
+
+      <rect x="18" y="176" width="154" height="34" rx="4" stroke="#343A4A" />
+      <text x="34" y="198" fill="#9BA0AA" font-family="monospace" font-size="10">/llms.txt + JSON-LD</text>
+
+      <rect x="220" y="64" width="144" height="92" rx="4" stroke="#E63E1C" fill="#14161C" />
+      <text x="236" y="95" fill="#E63E1C" font-family="monospace" font-size="10">DISCOVERY ENGINE</text>
+      <text x="236" y="118" fill="#F4F3EE" font-family="sans-serif" font-size="13" font-weight="700">SEO / GEO / AEO</text>
+      <text x="236" y="138" fill="#9BA0AA" font-family="monospace" font-size="10">+ Paid Acquisition</text>
+
+      <rect x="410" y="78" width="134" height="64" rx="4" stroke="#343A4A" fill="#14161C" />
+      <text x="426" y="104" fill="#9BA0AA" font-family="monospace" font-size="10">ATTRIBUTION</text>
+      <text x="426" y="125" fill="#F4F3EE" font-family="sans-serif" font-size="13" font-weight="700">Verified CRM</text>
+
+      <path d="M172 40 H196 V110 H220" stroke="#5E6575" stroke-width="1.5" />
+      <path d="M172 92 H220" stroke="#E63E1C" stroke-width="1.5" />
+      <path d="M172 144 H196 V110 H220" stroke="#5E6575" stroke-width="1.5" />
+      <path d="M364 110 H410" stroke="#E63E1C" stroke-width="1.8" />
+    </svg>
+  )}
+</div>

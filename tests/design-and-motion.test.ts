@@ -1,0 +1,45 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+
+describe("Swiss architectural design system & accessibility guards", () => {
+  it("defines obsidian, alabaster, and signal vermilion tokens with zero violet accents and self-hosted fonts", () => {
+    const css = readFileSync(resolve("src/styles/global.css"), "utf8");
+    expect(css).toContain("#0B0C0F");
+    expect(css).toContain("#F4F3EE");
+    expect(css).toContain("#E63E1C");
+    expect(css).toContain("Onest");
+    expect(css).toContain("Golos Text");
+    expect(css).toContain("JetBrains Mono");
+    expect(css).toContain(":user-invalid");
+    expect(css).toContain("prefers-reduced-motion");
+    expect(css.toLowerCase()).not.toContain("#7c3aed");
+    expect(css.toLowerCase()).not.toContain("#8b5cf6");
+    expect(css.toLowerCase()).not.toContain("#a855f7");
+  });
+
+  it("includes Three.js reduced-motion guard, DPR cap, IntersectionObserver sleep, and WCAG pause control", () => {
+    const src = readFileSync(
+      resolve("src/components/islands/HeroTopologyCanvas.tsx"),
+      "utf8",
+    );
+    expect(src).toContain("prefers-reduced-motion");
+    expect(src).toContain("IntersectionObserver");
+    expect(src).toContain("Math.min(window.devicePixelRatio, 1.5)");
+    expect(src).toContain("aria-label");
+  });
+
+  it("implements HeaderNav with a native modal <dialog> mobile drawer and trilingual locale switcher", () => {
+    const src = readFileSync(resolve("src/components/islands/HeaderNav.tsx"), "utf8");
+    expect(src).toContain("<dialog");
+    expect(src).toContain("showModal");
+    expect(src).toContain("aria-expanded");
+  });
+
+  it("syncs Lenis and GSAP ScrollTrigger while respecting prefers-reduced-motion", () => {
+    const src = readFileSync(resolve("src/scripts/motion.ts"), "utf8");
+    expect(src).toContain("Lenis");
+    expect(src).toContain("ScrollTrigger");
+    expect(src).toContain("prefers-reduced-motion");
+  });
+});

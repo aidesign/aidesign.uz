@@ -1,0 +1,184 @@
+---
+import { AGENCY } from "../data/agency";
+import { SERVICES_DATA } from "../data/services";
+import { UI_COPY } from "../data/ui-copy";
+import { localizePath, type Locale } from "../lib/i18n";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const copy = UI_COPY[locale];
+const featuredServices = SERVICES_DATA.slice(0, 6);
+const growthServices = SERVICES_DATA.slice(6, 12);
+---
+
+<footer class="border-t border-[#232732] bg-[#0B0C0F] text-[#F4F3EE]">
+  <div class="site-wrap py-16 lg:py-20">
+    <div class="grid grid-cols-1 gap-12 lg:grid-cols-12">
+      <!-- Brand & Andijan positioning -->
+      <div class="lg:col-span-4">
+        <a
+          href={localizePath(locale, "/")}
+          className="inline-flex items-center gap-2.5 font-display text-xl font-bold text-[#F4F3EE]"
+        >
+          <svg width="26" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+            <rect x="1" y="1" width="26" height="26" rx="3" stroke="#343A4A" stroke-width="1.5" />
+            <path d="M7 20L13.5 7.5H15.8L21 20H18.1L16.9 16.9H11.1L9.9 20H7Z" fill="#F4F3EE" />
+            <rect x="19" y="6" width="3.5" height="3.5" fill="#E63E1C" />
+          </svg>
+          <span>AI<span class="font-normal text-[#C8CDD6]">design</span></span>
+        </a>
+
+        <p class="mt-5 max-w-sm text-sm leading-relaxed text-[#A7ADB9]">
+          {copy.footer.statement}
+        </p>
+
+        <div class="mt-6 space-y-2 font-mono text-xs text-[#9BA0AA]">
+          <p>{AGENCY.address.formatted[locale]}</p>
+          <p>
+            <a href={AGENCY.phoneHref} class="text-[#F4F3EE] hover:text-[#E63E1C]">
+              {AGENCY.phone}
+            </a>
+          </p>
+          <p>
+            <a href={`mailto:${AGENCY.email}`} class="text-[#F4F3EE] hover:text-[#E63E1C]">
+              {AGENCY.email}
+            </a>
+          </p>
+        </div>
+
+        <div class="mt-6 flex flex-wrap gap-3 font-mono text-xs">
+          <a
+            href={AGENCY.socials.telegram}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="rounded border border-[#252934] px-3 py-2 text-[#D5D9E1] hover:border-[#E63E1C] hover:text-[#FFFFFF]"
+          >
+            Telegram
+          </a>
+          <a
+            href={AGENCY.socials.linkedin}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="rounded border border-[#252934] px-3 py-2 text-[#D5D9E1] hover:border-[#E63E1C] hover:text-[#FFFFFF]"
+          >
+            LinkedIn
+          </a>
+          <a
+            href={AGENCY.socials.behance}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="rounded border border-[#252934] px-3 py-2 text-[#D5D9E1] hover:border-[#E63E1C] hover:text-[#FFFFFF]"
+          >
+            Behance
+          </a>
+          <a
+            href={AGENCY.socials.instagram}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="rounded border border-[#252934] px-3 py-2 text-[#D5D9E1] hover:border-[#E63E1C] hover:text-[#FFFFFF]"
+          >
+            Instagram
+          </a>
+        </div>
+      </div>
+
+      <!-- Navigation -->
+      <div class="lg:col-span-2">
+        <h2 class="font-mono text-xs font-semibold uppercase tracking-widest text-[#9BA0AA]">
+          {copy.footer.navigationTitle}
+        </h2>
+        <ul class="mt-4 space-y-2.5 text-sm">
+          <li>
+            <a href={localizePath(locale, "/services")} class="text-[#D5D9E1] hover:text-[#E63E1C]">
+              {copy.nav.services}
+            </a>
+          </li>
+          <li>
+            <a href={localizePath(locale, "/work")} class="text-[#D5D9E1] hover:text-[#E63E1C]">
+              {copy.nav.work}
+            </a>
+          </li>
+          <li>
+            <a href={localizePath(locale, "/process")} class="text-[#D5D9E1] hover:text-[#E63E1C]">
+              {copy.nav.process}
+            </a>
+          </li>
+          <li>
+            <a href={localizePath(locale, "/insights")} class="text-[#D5D9E1] hover:text-[#E63E1C]">
+              {copy.nav.insights}
+            </a>
+          </li>
+          <li>
+            <a href={localizePath(locale, "/about")} class="text-[#D5D9E1] hover:text-[#E63E1C]">
+              {copy.nav.about}
+            </a>
+          </li>
+          <li>
+            <a href={localizePath(locale, "/contact")} class="text-[#D5D9E1] hover:text-[#E63E1C]">
+              {copy.nav.contact}
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Services Column 1 -->
+      <div class="lg:col-span-3">
+        <h2 class="font-mono text-xs font-semibold uppercase tracking-widest text-[#9BA0AA]">
+          {copy.footer.servicesTitle} (01–06)
+        </h2>
+        <ul class="mt-4 space-y-2.5 text-sm">
+          {featuredServices.map((svc) => (
+            <li>
+              <a
+                href={localizePath(locale, `/services/${svc.slug}`)}
+                class="text-[#D5D9E1] hover:text-[#E63E1C]"
+              >
+                {svc.locales[locale].title}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <!-- Services Column 2 -->
+      <div class="lg:col-span-3">
+        <h2 class="font-mono text-xs font-semibold uppercase tracking-widest text-[#9BA0AA]">
+          {copy.footer.servicesTitle} (07–12)
+        </h2>
+        <ul class="mt-4 space-y-2.5 text-sm">
+          {growthServices.map((svc) => (
+            <li>
+              <a
+                href={localizePath(locale, `/services/${svc.slug}`)}
+                class="text-[#D5D9E1] hover:text-[#E63E1C]"
+              >
+                {svc.locales[locale].title}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+
+    <!-- Bottom bar -->
+    <div class="mt-14 flex flex-col gap-4 border-t border-[#232732] pt-7 text-xs text-[#9BA0AA] sm:flex-row sm:items-center sm:justify-between">
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <span>© 2026 {copy.footer.copyright}</span>
+        <a href={localizePath(locale, "/privacy")} class="underline hover:text-[#FFFFFF]">
+          {copy.footer.privacyLink}
+        </a>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3 font-mono text-[11px]">
+        <span>{copy.footer.machineReadable}</span>
+        <a href="/llms.txt" class="text-[#D5D9E1] hover:text-[#E63E1C]">/llms.txt</a>
+        <a href="/llms-full.txt" class="text-[#D5D9E1] hover:text-[#E63E1C]">/llms-full.txt</a>
+        <a href="/services.md" class="text-[#D5D9E1] hover:text-[#E63E1C]">/services.md</a>
+        <a href="/sitemap.xml" class="text-[#D5D9E1] hover:text-[#E63E1C]">/sitemap.xml</a>
+      </div>
+    </div>
+  </div>
+</footer>
