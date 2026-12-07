@@ -1,4 +1,7 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { AGENCY } from "../src/data/agency";
 import { getInsights, getProjects, getServices } from "../src/lib/content";
 import { renderLlmsFullTxt, renderLlmsTxt, renderServicesMd } from "../src/lib/llms";
 import {
@@ -115,5 +118,21 @@ describe("GEO / AEO machine-readable endpoints", () => {
     for (const p of projects) {
       expect(full).toContain(p.title);
     }
+  });
+
+  it("wires Google Tag Manager (GTM-K2SWP5NB) cleanly in BaseLayout and pushes privacy-safe generate_lead events", () => {
+    expect(AGENCY.gtmId).toBe("GTM-K2SWP5NB");
+    const layout = readFileSync(resolve("src/layouts/BaseLayout.astro"), "utf8");
+    expect(layout).toContain("https://www.googletagmanager.com/gtm.js?id=${AGENCY.gtmId}");
+    expect(layout).toContain("https://www.googletagmanager.com/ns.html?id=${AGENCY.gtmId}");
+    expect(layout).toContain("window.dataLayer = window.dataLayer || []");
+    expect(layout).toContain('gtag("js", new Date())');
+
+    const wizard = readFileSync(
+      resolve("src/components/islands/ProjectBriefWizard.tsx"),
+      "utf8",
+    );
+    expect(wizard).toContain('event: "generate_lead"');
+    expect(wizard).toContain("window.dataLayer");
   });
 });

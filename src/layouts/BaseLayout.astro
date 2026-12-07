@@ -110,6 +110,20 @@ const pageCtx = createPublicPageContext({
 <html lang={locale}>
   <head>
     <meta charset="UTF-8" />
+    <!-- Google Tag Manager -->
+    <script
+      is:inline
+      async
+      src={`https://www.googletagmanager.com/gtm.js?id=${AGENCY.gtmId}`}
+    ></script>
+    <script is:inline>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        dataLayer.push(arguments);
+      }
+      gtag("js", new Date());
+    </script>
+    <!-- End Google Tag Manager -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0B0C0F" />
     <title>{seo.fullTitle}</title>
@@ -139,6 +153,17 @@ const pageCtx = createPublicPageContext({
   </head>
 
   <body class="flex min-h-screen flex-col bg-[#F4F3EE] text-[#111317]">
+    <!-- Google Tag Manager (noscript) -->
+    <noscript>
+      <iframe
+        src={`https://www.googletagmanager.com/ns.html?id=${AGENCY.gtmId}`}
+        height="0"
+        width="0"
+        style="display:none;visibility:hidden"
+        title="Google Tag Manager"
+      ></iframe>
+    </noscript>
+    <!-- End Google Tag Manager (noscript) -->
     <EmDashBodyStart page={pageCtx} />
 
     <a href="#main-content" class="skip-link">{copy.skipToContent}</a>

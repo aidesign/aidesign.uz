@@ -183,6 +183,18 @@ export default function ProjectBriefWizard({
         leadId: payload.leadId,
         telegramUrl: payload.telegramUrl,
       });
+      if (typeof window !== "undefined") {
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push({
+          event: "generate_lead",
+          lead_id: payload.leadId,
+          lead_locale: locale,
+          lead_services: selectedServices,
+          lead_budget_band: budgetBand || "unspecified",
+          lead_timeline: timeline || "unspecified",
+          page_path: sourcePath,
+        });
+      }
       setLiveAnnouncement(copy.successTitle);
     } catch {
       setSubmitError(copy.errors.generic);
