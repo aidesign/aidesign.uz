@@ -17,7 +17,7 @@ describe("Cloudflare, EmDash & Astro configuration", () => {
 
     expect(cfg.name).toBe("aidesign-uz");
     expect(cfg.main).toBe("./src/worker.ts");
-    expect(cfg.compatibility_date).toBe("2026-12-08");
+    expect(cfg.compatibility_date).toBe("2026-12-01");
     expect(cfg.compatibility_flags).toContain("nodejs_compat");
     expect(cfg.observability?.enabled).toBe(true);
     expect(cfg.observability?.traces?.enabled).toBe(true);
