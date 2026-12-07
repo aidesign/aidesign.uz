@@ -3,7 +3,7 @@ import { Image, PortableText } from "emdash/ui";
 import { PILLARS } from "../../data/agency";
 import { UI_COPY } from "../../data/ui-copy";
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { getServiceBySlug, getServices } from "../../lib/content";
+import { getServices, type ServiceViewModel } from "../../lib/content";
 import { localizePath, type Locale } from "../../lib/i18n";
 import { buildServiceGraph } from "../../lib/schema";
 import { resolvePublicOrigin } from "../../lib/seo";
@@ -11,21 +11,13 @@ import ServiceDiagram from "../ServiceDiagram.astro";
 
 interface Props {
   locale: Locale;
-  slug: string;
+  service: ServiceViewModel;
 }
 
-const { locale, slug } = Astro.props;
+const { locale, service } = Astro.props;
 const copy = UI_COPY[locale];
 const origin = resolvePublicOrigin(Astro.url.origin);
-
-const [service, allServices] = await Promise.all([
-  getServiceBySlug(locale, slug, Astro),
-  getServices(locale, Astro),
-]);
-
-if (!service) {
-  return Astro.rewrite("/404");
-}
+const allServices = await getServices(locale, Astro);
 
 const pillar = PILLARS.find((p) => p.slug === service.pillar);
 const relatedServices = allServices

@@ -2,24 +2,19 @@
 import { Image, PortableText } from "emdash/ui";
 import { UI_COPY } from "../../data/ui-copy";
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { getProjectBySlug } from "../../lib/content";
+import type { ProjectViewModel } from "../../lib/content";
 import { localizePath, type Locale } from "../../lib/i18n";
 import { buildProjectGraph } from "../../lib/schema";
 import { resolvePublicOrigin } from "../../lib/seo";
 
 interface Props {
   locale: Locale;
-  slug: string;
+  project: ProjectViewModel;
 }
 
-const { locale, slug } = Astro.props;
+const { locale, project } = Astro.props;
 const copy = UI_COPY[locale];
 const origin = resolvePublicOrigin(Astro.url.origin);
-const project = await getProjectBySlug(locale, slug, Astro);
-
-if (!project) {
-  return Astro.rewrite("/404");
-}
 
 const graph = buildProjectGraph(origin, locale, project);
 ---

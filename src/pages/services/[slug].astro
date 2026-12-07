@@ -1,5 +1,14 @@
 ---
+import NotFoundView from "../../components/views/NotFoundView.astro";
 import ServiceDetailView from "../../components/views/ServiceDetailView.astro";
+import { getServiceBySlug } from "../../lib/content";
+
 const slug = Astro.params.slug ?? "";
+const service = await getServiceBySlug("uz", slug, Astro);
+if (!service) {
+  Astro.response.status = 404;
+  Astro.response.headers.set("Cache-Control", "no-store");
+  Astro.cache.set(false);
+}
 ---
-<ServiceDetailView locale="uz" slug={slug} />
+{service ? <ServiceDetailView locale="uz" service={service} /> : <NotFoundView locale="uz" />}

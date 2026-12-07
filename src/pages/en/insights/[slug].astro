@@ -1,5 +1,14 @@
 ---
 import InsightDetailView from "../../../components/views/InsightDetailView.astro";
+import NotFoundView from "../../../components/views/NotFoundView.astro";
+import { getInsightBySlug } from "../../../lib/content";
+
 const slug = Astro.params.slug ?? "";
+const insight = await getInsightBySlug("en", slug, Astro);
+if (!insight) {
+  Astro.response.status = 404;
+  Astro.response.headers.set("Cache-Control", "no-store");
+  Astro.cache.set(false);
+}
 ---
-<InsightDetailView locale="en" slug={slug} />
+{insight ? <InsightDetailView locale="en" insight={insight} /> : <NotFoundView locale="en" />}

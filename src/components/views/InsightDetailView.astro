@@ -3,24 +3,19 @@ import { Image, PortableText } from "emdash/ui";
 import { AGENCY } from "../../data/agency";
 import { UI_COPY } from "../../data/ui-copy";
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { getInsightBySlug } from "../../lib/content";
+import type { InsightViewModel } from "../../lib/content";
 import { localizePath, type Locale } from "../../lib/i18n";
 import { buildInsightGraph } from "../../lib/schema";
 import { resolvePublicOrigin } from "../../lib/seo";
 
 interface Props {
   locale: Locale;
-  slug: string;
+  insight: InsightViewModel;
 }
 
-const { locale, slug } = Astro.props;
+const { locale, insight } = Astro.props;
 const copy = UI_COPY[locale];
 const origin = resolvePublicOrigin(Astro.url.origin);
-const insight = await getInsightBySlug(locale, slug, Astro);
-
-if (!insight) {
-  return Astro.rewrite("/404");
-}
 
 const graph = buildInsightGraph(origin, locale, insight);
 ---

@@ -170,10 +170,36 @@ async function run() {
   assert.ok(goodJson.telegramUrl.includes("https://t.me/aidesignpro"));
   console.log(`✓ Verified POST /api/lead validation (400) and valid submission (200, ${goodJson.leadId})`);
 
-  // 6. 404 page
-  const missing = await getText("/this-route-does-not-exist");
-  assert.equal(missing.status, 404);
-  console.log("✓ Verified custom 404 status");
+  // 6. Cross-origin rejection on /api/lead
+  const crossOrigin = await getText("/api/lead", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Origin: "https://evil.example",
+    },
+    body: JSON.stringify({
+      fullName: "Cross Origin",
+      contact: "@evil",
+      services: ["odoo-erp"],
+      message: "Cross-origin submission must be rejected.",
+    }),
+  });
+  assert.equal(crossOrigin.status, 403, `Expected 403 for cross-origin lead, got ${crossOrigin.status}`);
+  console.log("✓ Verified POST /api/lead cross-origin protection (403)");
+
+  // 7. Localized 404 pages (static & dynamic missing slugs, zero hreflang)
+  for (const [path, lang] of [
+    ["/this-route-does-not-exist", "uz"],
+    ["/ru/services/does-not-exist", "ru"],
+    ["/en/work/does-not-exist", "en"],
+    ["/insights/does-not-exist", "uz"],
+  ]) {
+    const missing = await getText(path);
+    assert.equal(missing.status, 404, `Expected 404 for ${path}, got ${missing.status}`);
+    assert.ok(missing.text.includes(`lang="${lang}"`), `Missing lang="${lang}" on 404 ${path}`);
+    assert.ok(!missing.text.includes('hreflang='), `Unexpected hreflang tag on 404 ${path}`);
+  }
+  console.log("✓ Verified localized 404 status on static and dynamic missing slugs (with zero hreflang)");
 
   console.log("\nALL E2E SMOKE CHECKS PASSED");
 }

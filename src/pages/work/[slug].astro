@@ -1,5 +1,14 @@
 ---
+import NotFoundView from "../../components/views/NotFoundView.astro";
 import ProjectDetailView from "../../components/views/ProjectDetailView.astro";
+import { getProjectBySlug } from "../../lib/content";
+
 const slug = Astro.params.slug ?? "";
+const project = await getProjectBySlug("uz", slug, Astro);
+if (!project) {
+  Astro.response.status = 404;
+  Astro.response.headers.set("Cache-Control", "no-store");
+  Astro.cache.set(false);
+}
 ---
-<ProjectDetailView locale="uz" slug={slug} />
+{project ? <ProjectDetailView locale="uz" project={project} /> : <NotFoundView locale="uz" />}
