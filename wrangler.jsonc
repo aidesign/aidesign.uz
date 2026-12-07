@@ -13,7 +13,14 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "aidesign-uz"
+      "database_name": "aidesign-uz",
+      "database_id": "69a9aaef-6bcc-412c-9d47-3aea7fe4e043"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "SESSION",
+      "id": "6ab708cf5be94441a5068921a861c430"
     }
   ],
   "r2_buckets": [
