@@ -42,10 +42,6 @@ export default defineConfig({
   i18n: {
     defaultLocale: "uz",
     locales: ["uz", "ru", "en"],
-    fallback: {
-      ru: "uz",
-      en: "uz",
-    },
   },
   image: {
     layout: "constrained",
