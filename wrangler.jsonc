@@ -46,6 +46,19 @@
   "triggers": {
     "crons": ["* * * * *"]
   },
+  "workers_dev": true,
+  "routes": [
+    {
+      "pattern": "aidesign.uz",
+      "zone_id": "57c02dfbcc59077fe356e654606dfa85",
+      "custom_domain": true
+    },
+    {
+      "pattern": "www.aidesign.uz",
+      "zone_id": "57c02dfbcc59077fe356e654606dfa85",
+      "custom_domain": true
+    }
+  ],
   "vars": {
     "EMDASH_SITE_URL": "https://aidesign.uz"
   }

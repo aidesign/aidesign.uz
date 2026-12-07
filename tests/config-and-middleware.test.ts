@@ -30,6 +30,13 @@ describe("Cloudflare, EmDash & Astro configuration", () => {
       class_name: "EmDashRoom",
     });
     expect(cfg.triggers?.crons).toContain("* * * * *");
+    expect(cfg.workers_dev).toBe(true);
+    expect(cfg.routes).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ pattern: "aidesign.uz", custom_domain: true }),
+        expect.objectContaining({ pattern: "www.aidesign.uz", custom_domain: true }),
+      ]),
+    );
     expect(cfg.vars?.EMDASH_SITE_URL).toBe("https://aidesign.uz");
   });
 
