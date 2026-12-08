@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { EMAIL_HTML_PATTERN, PHONE_HTML_PATTERN } from "../src/lib/contact-validation";
 import {
   buildLeadEmailPayload,
   buildTelegramHandoffUrl,
@@ -44,6 +45,14 @@ describe("Lead brief validation & /api/lead processing", () => {
   });
 
   it("rejects gibberish phone input (e.g. d231d23d2d), invalid emails, and unknown service slugs with structured 400 fieldErrors", () => {
+    // HTML pattern attributes compile with the RegExp /v (unicodeSets) flag in modern browsers
+    const emailRe = new RegExp(`^(?:${EMAIL_HTML_PATTERN})$`, "v");
+    const phoneRe = new RegExp(`^(?:${PHONE_HTML_PATTERN})$`, "v");
+    expect(emailRe.test("baxtiyorjonsobirjonov@gmail.com")).toBe(true);
+    expect(emailRe.test("d231d23d2d")).toBe(false);
+    expect(phoneRe.test("+998 90 123 45 67")).toBe(true);
+    expect(phoneRe.test("d231d23d2d")).toBe(false);
+
     expect(isValidPhoneNumber("d231d23d2d")).toBe(false);
     expect(isValidPhoneNumber("12345")).toBe(false);
     expect(isValidPhoneNumber("+998 90 123 45 67")).toBe(true);

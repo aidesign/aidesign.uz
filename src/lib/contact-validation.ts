@@ -1,5 +1,5 @@
 export const EMAIL_HTML_PATTERN = '[^\\s@<>",;]+@[^\\s@<>",;]+\\.[^\\s@<>",;]{2,}';
-export const PHONE_HTML_PATTERN = "\\+?[0-9][0-9\\s\\-()]{6,22}";
+export const PHONE_HTML_PATTERN = "\\+?[0-9][0-9\\s\\-\\(\\)]{6,22}";
 
 const EMAIL_REGEX = /^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]{2,}$/;
 const PHONE_CHARS_REGEX = /^\+?[\d\s\-()]+$/;
