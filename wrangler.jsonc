@@ -29,6 +29,12 @@
       "bucket_name": "aidesign-uz-media"
     }
   ],
+  "send_email": [
+    {
+      "name": "LEAD_EMAIL",
+      "destination_address": "baxtiyorjonsobirjonov@gmail.com"
+    }
+  ],
   "durable_objects": {
     "bindings": [
       {

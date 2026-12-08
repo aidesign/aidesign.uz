@@ -25,6 +25,10 @@ describe("Cloudflare, EmDash & Astro configuration", () => {
     expect(cfg.d1_databases?.[0]?.database_name).toBe("aidesign-uz");
     expect(cfg.r2_buckets?.[0]?.binding).toBe("MEDIA");
     expect(cfg.r2_buckets?.[0]?.bucket_name).toBe("aidesign-uz-media");
+    expect(cfg.send_email?.[0]).toEqual({
+      name: "LEAD_EMAIL",
+      destination_address: "baxtiyorjonsobirjonov@gmail.com",
+    });
     expect(cfg.durable_objects?.bindings?.[0]).toEqual({
       name: "EMDASH_ROOMS",
       class_name: "EmDashRoom",

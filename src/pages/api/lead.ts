@@ -1,5 +1,10 @@
 import type { APIRoute } from "astro";
-import { formatServiceLabels, processLeadSubmission, type ValidatedLead } from "../../lib/lead";
+import {
+  buildLeadEmailPayload,
+  formatServiceLabels,
+  processLeadSubmission,
+  type ValidatedLead,
+} from "../../lib/lead";
 
 const MAX_BODY_BYTES = 16 * 1024;
 
@@ -11,6 +16,7 @@ interface WorkerLeadEnv {
       };
     };
   };
+  LEAD_EMAIL?: SendEmail;
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_CHAT_ID?: string;
 }
@@ -86,6 +92,12 @@ async function sendTelegramNotification(env: WorkerLeadEnv, lead: ValidatedLead)
   }
 }
 
+async function sendLeadEmail(env: WorkerLeadEnv, lead: ValidatedLead): Promise<void> {
+  if (!env.LEAD_EMAIL) return;
+  const payload = buildLeadEmailPayload(lead);
+  await env.LEAD_EMAIL.send(payload);
+}
+
 function jsonResponse(payload: unknown, status: number): Response {
   return new Response(JSON.stringify(payload), {
     status,
@@ -136,6 +148,7 @@ export const POST: APIRoute = async ({ request, url }) => {
   const result = await processLeadSubmission(rawBody, {
     saveToD1: env.DB ? (lead) => saveLeadToD1(env, lead) : undefined,
     notifyTelegram: hasTelegram ? (lead) => sendTelegramNotification(env, lead) : undefined,
+    notifyEmail: env.LEAD_EMAIL ? (lead) => sendLeadEmail(env, lead) : undefined,
   });
 
   return jsonResponse(result.body, result.status);

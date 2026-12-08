@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  buildLeadEmailPayload,
   buildTelegramHandoffUrl,
   processLeadSubmission,
   validateLeadPayload,
@@ -130,5 +131,43 @@ describe("Lead brief validation & /api/lead processing", () => {
     expect(res.body.ok).toBe(true);
     expect(notifyTelegram).toHaveBeenCalledTimes(1);
     expect(buildTelegramHandoffUrl(res.validated!)).toContain("https://t.me/aidesignpro");
+  });
+
+  it("delivers form briefs to Gmail via Cloudflare Email Service with escaped HTML, plain text, and safe Reply-To", async () => {
+    const notifyEmail = vi.fn(async () => {});
+    const res = await processLeadSubmission(
+      {
+        fullName: "Dilshod <CTO>\r\nInject",
+        company: "Andijan Logistics",
+        contact: "dilshod@company.uz",
+        services: ["odoo-erp", "crm-erp"],
+        budgetBand: "$10,000+",
+        timeline: "2 months",
+        message: "We need <script>alert(1)</script> Odoo ERP & warehouse sync.",
+        locale: "en",
+        sourcePath: "/en/contact",
+      },
+      { notifyEmail },
+    );
+
+    expect(res.status).toBe(200);
+    expect(notifyEmail).toHaveBeenCalledTimes(1);
+
+    const email = buildLeadEmailPayload(res.validated!);
+    expect(email.from).toEqual({ name: "AIdesign Briefs", email: "hello@aidesign.uz" });
+    expect(email.to).toBe("baxtiyorjonsobirjonov@gmail.com");
+    expect(email.replyTo).toBe("dilshod@company.uz");
+    expect(email.subject).not.toMatch(/[\r\n]/);
+    expect(email.text).toContain("Andijan Logistics");
+    expect(email.text).toContain("Odoo ERP Implementation");
+    expect(email.html).not.toContain("<script>alert(1)</script>");
+    expect(email.html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
+
+    // Non-email contact (Telegram handle) must omit replyTo
+    const tgEmail = buildLeadEmailPayload({
+      ...res.validated!,
+      contact: "@dilshod_uz",
+    });
+    expect(tgEmail.replyTo).toBeUndefined();
   });
 });

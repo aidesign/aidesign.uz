@@ -23,6 +23,16 @@ export type LeadValidationResult =
 export interface LeadPersistenceDeps {
   saveToD1?: (lead: ValidatedLead) => Promise<void>;
   notifyTelegram?: (lead: ValidatedLead) => Promise<void>;
+  notifyEmail?: (lead: ValidatedLead) => Promise<void>;
+}
+
+export interface LeadEmailPayload {
+  from: { name: string; email: string };
+  to: string;
+  replyTo?: string;
+  subject: string;
+  text: string;
+  html: string;
 }
 
 export interface LeadProcessResult {
@@ -172,6 +182,111 @@ export function buildTelegramHandoffUrl(lead: ValidatedLead): string {
   return `${AGENCY.telegramUrl}?text=${encodeURIComponent(lines.join("\n"))}`;
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function stripHeaderBreaks(value: string): string {
+  return value.replace(/[\r\n]+/g, " ").trim();
+}
+
+export function extractValidEmailAddress(contact: string): string | undefined {
+  const trimmed = contact.trim();
+  if (trimmed.length > 160 || /[\r\n]/.test(trimmed)) return undefined;
+  return /^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]{2,}$/.test(trimmed) ? trimmed : undefined;
+}
+
+export function buildLeadEmailPayload(lead: ValidatedLead): LeadEmailPayload {
+  const serviceNames = formatServiceLabels(lead.services, lead.locale).join(", ");
+  const replyTo = extractValidEmailAddress(lead.contact);
+  const subject = stripHeaderBreaks(
+    `[AIdesign · ${lead.locale.toUpperCase()}] New Project Brief — ${lead.fullName}`,
+  ).slice(0, 180);
+
+  const textLines = [
+    `New AIdesign Project Brief (${lead.locale.toUpperCase()})`,
+    `========================================`,
+    `Lead ID: ${lead.leadId}`,
+    `Submitted: ${lead.createdAt}`,
+    `Name: ${lead.fullName}`,
+    lead.company ? `Company: ${lead.company}` : null,
+    `Contact: ${lead.contact}`,
+    `Services: ${serviceNames}`,
+    lead.budgetBand ? `Budget: ${lead.budgetBand}` : null,
+    lead.timeline ? `Timeline: ${lead.timeline}` : null,
+    `Source URL: ${AGENCY.canonicalOrigin}${lead.sourcePath}`,
+    ``,
+    `Project Brief:`,
+    lead.message,
+  ].filter((line): line is string => line !== null);
+
+  const rows: Array<[string, string]> = [
+    ["Lead ID", lead.leadId],
+    ["Name", lead.fullName],
+    ...(lead.company ? [["Company", lead.company] as [string, string]] : []),
+    ["Contact", lead.contact],
+    ["Services", serviceNames],
+    ...(lead.budgetBand ? [["Budget", lead.budgetBand] as [string, string]] : []),
+    ...(lead.timeline ? [["Timeline", lead.timeline] as [string, string]] : []),
+    ["Locale", lead.locale.toUpperCase()],
+    ["Source", `${AGENCY.canonicalOrigin}${lead.sourcePath}`],
+    ["Submitted", lead.createdAt],
+  ];
+
+  const rowsHtml = rows
+    .map(
+      ([label, val]) =>
+        `<tr><td style="padding:10px 14px;border-bottom:1px solid #E5E2DA;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:#555A64;width:130px;vertical-align:top;">${escapeHtml(label)}</td><td style="padding:10px 14px;border-bottom:1px solid #E5E2DA;font-size:14px;color:#111317;vertical-align:top;">${escapeHtml(val)}</td></tr>`,
+    )
+    .join("");
+
+  const html = `<!doctype html>
+<html lang="${escapeHtml(lead.locale)}">
+  <body style="margin:0;padding:24px;background-color:#F4F3EE;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#111317;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:640px;margin:0 auto;background:#FFFFFF;border:1px solid #D6D3C9;border-radius:6px;overflow:hidden;">
+      <tr>
+        <td style="background:#0B0C0F;padding:20px 24px;color:#F4F3EE;">
+          <div style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:#E63E1C;margin-bottom:6px;">AIDESIGN · NEW PROJECT BRIEF (${escapeHtml(lead.locale.toUpperCase())})</div>
+          <div style="font-size:20px;font-weight:700;color:#FFFFFF;">${escapeHtml(lead.fullName)}${lead.company ? ` · ${escapeHtml(lead.company)}` : ""}</div>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding:20px 24px 8px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;border-top:1px solid #E5E2DA;">
+            ${rowsHtml}
+          </table>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding:16px 24px 24px;">
+          <div style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#555A64;margin-bottom:8px;">Project Brief</div>
+          <div style="padding:14px 16px;background:#F8F7F4;border:1px solid #E5E2DA;border-radius:4px;font-size:14px;line-height:1.6;color:#111317;white-space:pre-wrap;">${escapeHtml(lead.message)}</div>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding:14px 24px;background:#F8F7F4;border-top:1px solid #E5E2DA;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:#555A64;">
+          Sent via Cloudflare Email Service from hello@aidesign.uz · Manage leads in <a href="${AGENCY.canonicalOrigin}/_emdash/admin" style="color:#C93112;text-decoration:none;">EmDash Admin</a>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`;
+
+  return {
+    from: { name: "AIdesign Briefs", email: "hello@aidesign.uz" },
+    to: AGENCY.email,
+    ...(replyTo ? { replyTo } : {}),
+    subject,
+    text: textLines.join("\n"),
+    html,
+  };
+}
+
 export async function processLeadSubmission(
   raw: unknown,
   deps: LeadPersistenceDeps = {},
@@ -199,30 +314,26 @@ export async function processLeadSubmission(
   }
 
   const { lead } = checked;
-  let attempted = 0;
+  const tasks: Array<{ name: string; run: () => Promise<void> }> = [];
+  if (deps.saveToD1) tasks.push({ name: "D1 persistence", run: () => deps.saveToD1!(lead) });
+  if (deps.notifyTelegram) tasks.push({ name: "Telegram notify", run: () => deps.notifyTelegram!(lead) });
+  if (deps.notifyEmail) tasks.push({ name: "Email notify", run: () => deps.notifyEmail!(lead) });
+
+  const results = await Promise.allSettled(tasks.map((t) => t.run()));
   let succeeded = 0;
-
-  if (deps.saveToD1) {
-    attempted += 1;
-    try {
-      await deps.saveToD1(lead);
+  results.forEach((outcome, index) => {
+    if (outcome.status === "fulfilled") {
       succeeded += 1;
-    } catch (err) {
-      console.error("[aidesign:lead] D1 persistence fallback:", err instanceof Error ? err.message : err);
+    } else {
+      const err = outcome.reason;
+      console.error(
+        `[aidesign:lead] ${tasks[index].name} fallback:`,
+        err instanceof Error ? err.message : err,
+      );
     }
-  }
+  });
 
-  if (deps.notifyTelegram) {
-    attempted += 1;
-    try {
-      await deps.notifyTelegram(lead);
-      succeeded += 1;
-    } catch (err) {
-      console.error("[aidesign:lead] Telegram notify fallback:", err instanceof Error ? err.message : err);
-    }
-  }
-
-  if (attempted > 0 && succeeded === 0) {
+  if (tasks.length > 0 && succeeded === 0) {
     return {
       status: 503,
       body: {
