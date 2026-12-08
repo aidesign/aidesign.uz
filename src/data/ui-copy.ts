@@ -440,7 +440,7 @@ export const UI_COPY: Record<Locale, UiCopy> = {
       sections: [
         {
           title: "1. Maʼlumotlar operatori",
-          body: "Operator: AIdesign / Baxtiyorjon Sobirjonov. Manzil: Andijon shahri, Bepayon koʻchasi, 14, 170100, Oʻzbekiston. Aloqa: baxtiyorjonsobirjonov@gmail.com, +998 88 900 02 03.",
+          body: "Operator: AIdesign / Baxtiyorjon Sobirjonov. Manzil: Andijon shahri, Bepayon koʻchasi, 14, 170100, Oʻzbekiston. Aloqa: hello@aidesign.uz, +998 88 900 02 03.",
         },
         {
           title: "2. Yigʻiladigan maʼlumotlar tarkibi",
@@ -452,7 +452,7 @@ export const UI_COPY: Record<Locale, UiCopy> = {
         },
         {
           title: "4. Saqlash, himoya va foydalanuvchi huquqlari",
-          body: "Maʼlumotlar shifrlangan ulanish (HTTPS) orqali uzatiladi va ruxsatsiz kirishdan himoyalangan server muhitida saqlanadi. OʻRQ-547 qonuniga binoan siz istalgan vaqtda oʻz maʼlumotlaringizni koʻrish, yangilash yoki oʻchirishni baxtiyorjonsobirjonov@gmail.com manziliga murojaat qilib talab qilishingiz mumkin.",
+          body: "Maʼlumotlar shifrlangan ulanish (HTTPS) orqali uzatiladi va ruxsatsiz kirishdan himoyalangan server muhitida saqlanadi. OʻRQ-547 qonuniga binoan siz istalgan vaqtda oʻz maʼlumotlaringizni koʻrish, yangilash yoki oʻchirishni hello@aidesign.uz manziliga murojaat qilib talab qilishingiz mumkin.",
         },
       ],
     },
@@ -724,7 +724,7 @@ export const UI_COPY: Record<Locale, UiCopy> = {
       sections: [
         {
           title: "1. Оператор персональных данных",
-          body: "Оператор: AIdesign / Baxtiyorjon Sobirjonov. Адрес: г. Андижан, ул. Бепайон, 14, 170100, Узбекистан. Контакты: baxtiyorjonsobirjonov@gmail.com, +998 88 900 02 03.",
+          body: "Оператор: AIdesign / Baxtiyorjon Sobirjonov. Адрес: г. Андижан, ул. Бепайон, 14, 170100, Узбекистан. Контакты: hello@aidesign.uz, +998 88 900 02 03.",
         },
         {
           title: "2. Состав собираемых данных",
@@ -736,7 +736,7 @@ export const UI_COPY: Record<Locale, UiCopy> = {
         },
         {
           title: "4. Защита и права субъекта данных",
-          body: "Передача данных защищена протоколом HTTPS. В соответствии с Законом № ЗРУ-547 вы вправе в любой момент запросить доступ, уточнение или удаление своих персональных данных по адресу baxtiyorjonsobirjonov@gmail.com.",
+          body: "Передача данных защищена протоколом HTTPS. В соответствии с Законом № ЗРУ-547 вы вправе в любой момент запросить доступ, уточнение или удаление своих персональных данных по адресу hello@aidesign.uz.",
         },
       ],
     },
@@ -1008,7 +1008,7 @@ export const UI_COPY: Record<Locale, UiCopy> = {
       sections: [
         {
           title: "1. Data Operator",
-          body: "Operator: AIdesign / Baxtiyorjon Sobirjonov. Address: 14 Bepayon Street, Andijan 170100, Uzbekistan. Contact: baxtiyorjonsobirjonov@gmail.com, +998 88 900 02 03.",
+          body: "Operator: AIdesign / Baxtiyorjon Sobirjonov. Address: 14 Bepayon Street, Andijan 170100, Uzbekistan. Contact: hello@aidesign.uz, +998 88 900 02 03.",
         },
         {
           title: "2. Information Collected",
@@ -1020,7 +1020,7 @@ export const UI_COPY: Record<Locale, UiCopy> = {
         },
         {
           title: "4. Security & Data Subject Rights",
-          body: "Data is transmitted over encrypted HTTPS and stored with restricted access. Under Law ZRU-547, you may request access, correction, or deletion of your personal data at any time by emailing baxtiyorjonsobirjonov@gmail.com.",
+          body: "Data is transmitted over encrypted HTTPS and stored with restricted access. Under Law ZRU-547, you may request access, correction, or deletion of your personal data at any time by emailing hello@aidesign.uz.",
         },
       ],
     },

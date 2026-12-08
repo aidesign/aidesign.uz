@@ -300,8 +300,8 @@ export function buildLeadEmailPayload(lead: ValidatedLead): LeadEmailPayload {
 </html>`;
 
   return {
-    from: { name: "AIdesign Briefs", email: "hello@aidesign.uz" },
-    to: AGENCY.email,
+    from: { name: "AIdesign Briefs", email: AGENCY.email },
+    to: AGENCY.leadDestinationEmail,
     ...(replyTo ? { replyTo } : {}),
     subject,
     text: textLines.join("\n"),

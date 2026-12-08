@@ -48,7 +48,8 @@ describe("Verified agency catalog & zero-slop data integrity", () => {
     expect(AGENCY.brandName).toBe("AIdesign");
     expect(AGENCY.operatorName).toBe("AIdesign / Baxtiyorjon Sobirjonov");
     expect(AGENCY.phone).toBe("+998 88 900 02 03");
-    expect(AGENCY.email).toBe("baxtiyorjonsobirjonov@gmail.com");
+    expect(AGENCY.email).toBe("hello@aidesign.uz");
+    expect(AGENCY.leadDestinationEmail).toBe("baxtiyorjonsobirjonov@gmail.com");
     expect(AGENCY.address.street).toContain("Bepayon");
     expect(AGENCY.address.city).toBe("Andijon");
     expect(AGENCY.coordinates).toEqual({ lat: 40.7821, lng: 72.3442 });
