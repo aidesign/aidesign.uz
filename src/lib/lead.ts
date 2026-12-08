@@ -1,11 +1,20 @@
 import { AGENCY } from "../data/agency";
 import { SERVICES_DATA, VALID_SERVICE_SLUGS } from "../data/services";
+import {
+  extractValidEmailAddress,
+  isValidEmailAddress,
+  isValidPhoneNumber,
+} from "./contact-validation";
 import { isLocale, type Locale } from "./i18n";
+
+export { extractValidEmailAddress, isValidEmailAddress, isValidPhoneNumber };
 
 export interface ValidatedLead {
   leadId: string;
   fullName: string;
   company: string;
+  email: string;
+  phone: string;
   contact: string;
   services: string[];
   budgetBand: string;
@@ -78,6 +87,8 @@ export function validateLeadPayload(raw: unknown): LeadValidationResult {
         leadId: generateLeadId(),
         fullName: "",
         company: "",
+        email: "",
+        phone: "",
         contact: "",
         services: [],
         budgetBand: "",
@@ -93,7 +104,8 @@ export function validateLeadPayload(raw: unknown): LeadValidationResult {
   const fieldErrors: Record<string, string> = {};
   const fullName = normalizeText(data.fullName);
   const company = normalizeText(data.company);
-  const contact = normalizeText(data.contact);
+  const email = normalizeText(data.email);
+  const phone = normalizeText(data.phone);
   const budgetBand = normalizeText(data.budgetBand);
   const timeline = normalizeText(data.timeline);
   const rawMessage = typeof data.message === "string" ? data.message.trim() : "";
@@ -110,8 +122,12 @@ export function validateLeadPayload(raw: unknown): LeadValidationResult {
     fieldErrors.company = "Company name must be 140 characters or fewer.";
   }
 
-  if (contact.length < 3 || contact.length > 160) {
-    fieldErrors.contact = "Contact must be between 3 and 160 characters.";
+  if (!isValidEmailAddress(email)) {
+    fieldErrors.email = "Please enter a valid email address.";
+  }
+
+  if (!isValidPhoneNumber(phone)) {
+    fieldErrors.phone = "Please enter a valid phone number (7–15 digits).";
   }
 
   if (budgetBand.length > 80) {
@@ -147,7 +163,9 @@ export function validateLeadPayload(raw: unknown): LeadValidationResult {
       leadId: generateLeadId(),
       fullName,
       company,
-      contact,
+      email,
+      phone,
+      contact: `${phone} · ${email}`,
       services: uniqueServices,
       budgetBand,
       timeline,
@@ -172,7 +190,8 @@ export function buildTelegramHandoffUrl(lead: ValidatedLead): string {
     `Assalomu alaykum / Hello AIdesign!`,
     `Name: ${lead.fullName}`,
     lead.company ? `Company: ${lead.company}` : null,
-    `Contact: ${lead.contact}`,
+    lead.email ? `Email: ${lead.email}` : null,
+    lead.phone ? `Phone: ${lead.phone}` : null,
     `Services: ${serviceNames}`,
     lead.budgetBand ? `Budget: ${lead.budgetBand}` : null,
     lead.timeline ? `Timeline: ${lead.timeline}` : null,
@@ -195,15 +214,9 @@ function stripHeaderBreaks(value: string): string {
   return value.replace(/[\r\n]+/g, " ").trim();
 }
 
-export function extractValidEmailAddress(contact: string): string | undefined {
-  const trimmed = contact.trim();
-  if (trimmed.length > 160 || /[\r\n]/.test(trimmed)) return undefined;
-  return /^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]{2,}$/.test(trimmed) ? trimmed : undefined;
-}
-
 export function buildLeadEmailPayload(lead: ValidatedLead): LeadEmailPayload {
   const serviceNames = formatServiceLabels(lead.services, lead.locale).join(", ");
-  const replyTo = extractValidEmailAddress(lead.contact);
+  const replyTo = extractValidEmailAddress(lead.email || lead.contact);
   const subject = stripHeaderBreaks(
     `[AIdesign · ${lead.locale.toUpperCase()}] New Project Brief — ${lead.fullName}`,
   ).slice(0, 180);
@@ -215,7 +228,8 @@ export function buildLeadEmailPayload(lead: ValidatedLead): LeadEmailPayload {
     `Submitted: ${lead.createdAt}`,
     `Name: ${lead.fullName}`,
     lead.company ? `Company: ${lead.company}` : null,
-    `Contact: ${lead.contact}`,
+    `Email: ${lead.email}`,
+    `Phone: ${lead.phone}`,
     `Services: ${serviceNames}`,
     lead.budgetBand ? `Budget: ${lead.budgetBand}` : null,
     lead.timeline ? `Timeline: ${lead.timeline}` : null,
@@ -225,23 +239,31 @@ export function buildLeadEmailPayload(lead: ValidatedLead): LeadEmailPayload {
     lead.message,
   ].filter((line): line is string => line !== null);
 
-  const rows: Array<[string, string]> = [
-    ["Lead ID", lead.leadId],
-    ["Name", lead.fullName],
-    ...(lead.company ? [["Company", lead.company] as [string, string]] : []),
-    ["Contact", lead.contact],
-    ["Services", serviceNames],
-    ...(lead.budgetBand ? [["Budget", lead.budgetBand] as [string, string]] : []),
-    ...(lead.timeline ? [["Timeline", lead.timeline] as [string, string]] : []),
-    ["Locale", lead.locale.toUpperCase()],
-    ["Source", `${AGENCY.canonicalOrigin}${lead.sourcePath}`],
-    ["Submitted", lead.createdAt],
+  const telHref = lead.phone.replace(/[^\d+]/g, "");
+  const rows: Array<{ label: string; html: string }> = [
+    { label: "Lead ID", html: escapeHtml(lead.leadId) },
+    { label: "Name", html: escapeHtml(lead.fullName) },
+    ...(lead.company ? [{ label: "Company", html: escapeHtml(lead.company) }] : []),
+    {
+      label: "Email",
+      html: `<a href="mailto:${escapeHtml(lead.email)}" style="color:#C93112;text-decoration:none;">${escapeHtml(lead.email)}</a>`,
+    },
+    {
+      label: "Phone",
+      html: `<a href="tel:${escapeHtml(telHref)}" style="color:#111317;text-decoration:none;font-weight:600;">${escapeHtml(lead.phone)}</a>`,
+    },
+    { label: "Services", html: escapeHtml(serviceNames) },
+    ...(lead.budgetBand ? [{ label: "Budget", html: escapeHtml(lead.budgetBand) }] : []),
+    ...(lead.timeline ? [{ label: "Timeline", html: escapeHtml(lead.timeline) }] : []),
+    { label: "Locale", html: escapeHtml(lead.locale.toUpperCase()) },
+    { label: "Source", html: escapeHtml(`${AGENCY.canonicalOrigin}${lead.sourcePath}`) },
+    { label: "Submitted", html: escapeHtml(lead.createdAt) },
   ];
 
   const rowsHtml = rows
     .map(
-      ([label, val]) =>
-        `<tr><td style="padding:10px 14px;border-bottom:1px solid #E5E2DA;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:#555A64;width:130px;vertical-align:top;">${escapeHtml(label)}</td><td style="padding:10px 14px;border-bottom:1px solid #E5E2DA;font-size:14px;color:#111317;vertical-align:top;">${escapeHtml(val)}</td></tr>`,
+      ({ label, html: cellHtml }) =>
+        `<tr><td style="padding:10px 14px;border-bottom:1px solid #E5E2DA;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:#555A64;width:130px;vertical-align:top;">${escapeHtml(label)}</td><td style="padding:10px 14px;border-bottom:1px solid #E5E2DA;font-size:14px;color:#111317;vertical-align:top;">${cellHtml}</td></tr>`,
     )
     .join("");
 

@@ -1,5 +1,11 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { UiCopy } from "../../data/ui-copy";
+import {
+  EMAIL_HTML_PATTERN,
+  isValidEmailAddress,
+  isValidPhoneNumber,
+  PHONE_HTML_PATTERN,
+} from "../../lib/contact-validation";
 import type { Locale } from "../../lib/i18n";
 
 export interface WizardServiceOption {
@@ -36,7 +42,8 @@ export default function ProjectBriefWizard({
   const [timeline, setTimeline] = useState<string>(copy.timelines[1] ?? "");
   const [fullName, setFullName] = useState<string>("");
   const [company, setCompany] = useState<string>("");
-  const [contact, setContact] = useState<string>("");
+  const [email, setEmail] = useState<string>("");
+  const [phone, setPhone] = useState<string>("");
   const [message, setMessage] = useState<string>("");
   const [website, setWebsite] = useState<string>("");
 
@@ -51,7 +58,8 @@ export default function ProjectBriefWizard({
   } | null>(null);
 
   const nameRef = useRef<HTMLInputElement | null>(null);
-  const contactRef = useRef<HTMLInputElement | null>(null);
+  const emailRef = useRef<HTMLInputElement | null>(null);
+  const phoneRef = useRef<HTMLInputElement | null>(null);
   const messageRef = useRef<HTMLTextAreaElement | null>(null);
 
   useEffect(() => {
@@ -77,11 +85,21 @@ export default function ProjectBriefWizard({
     });
   };
 
-  const validateSingleField = (field: "fullName" | "contact" | "message", value: string) => {
+  const validateSingleField = (
+    field: "fullName" | "email" | "phone" | "message",
+    value: string,
+  ) => {
     const trimmed = value.trim();
     let msg = "";
-    if (field === "fullName" && trimmed.length < 2) msg = copy.errors.fullName;
-    if (field === "contact" && trimmed.length < 3) msg = copy.errors.contact;
+    if (field === "fullName" && (trimmed.length < 2 || trimmed.length > 120)) {
+      msg = copy.errors.fullName;
+    }
+    if (field === "email" && !isValidEmailAddress(trimmed)) {
+      msg = copy.errors.email;
+    }
+    if (field === "phone" && !isValidPhoneNumber(trimmed)) {
+      msg = copy.errors.phone;
+    }
     if (field === "message" && (trimmed.length < 10 || trimmed.length > 2000)) {
       msg = copy.errors.message;
     }
@@ -113,21 +131,26 @@ export default function ProjectBriefWizard({
 
     const errors: Record<string, string> = {};
     if (selectedServices.length === 0) errors.services = copy.errors.services;
-    if (fullName.trim().length < 2) errors.fullName = copy.errors.fullName;
-    if (contact.trim().length < 3) errors.contact = copy.errors.contact;
+    if (fullName.trim().length < 2 || fullName.trim().length > 120) {
+      errors.fullName = copy.errors.fullName;
+    }
+    if (!isValidEmailAddress(email)) errors.email = copy.errors.email;
+    if (!isValidPhoneNumber(phone)) errors.phone = copy.errors.phone;
     if (message.trim().length < 10 || message.trim().length > 2000) {
       errors.message = copy.errors.message;
     }
 
     if (Object.keys(errors).length > 0) {
-      setTouched({ fullName: true, contact: true, message: true });
+      setTouched({ fullName: true, email: true, phone: true, message: true });
       setFieldErrors(errors);
       if (errors.services) {
         setStep(1);
       } else if (errors.fullName) {
         nameRef.current?.focus();
-      } else if (errors.contact) {
-        contactRef.current?.focus();
+      } else if (errors.email) {
+        emailRef.current?.focus();
+      } else if (errors.phone) {
+        phoneRef.current?.focus();
       } else if (errors.message) {
         messageRef.current?.focus();
       }
@@ -143,7 +166,8 @@ export default function ProjectBriefWizard({
         body: JSON.stringify({
           fullName: fullName.trim(),
           company: company.trim(),
-          contact: contact.trim(),
+          email: email.trim(),
+          phone: phone.trim(),
           services: selectedServices,
           budgetBand,
           timeline,
@@ -480,46 +504,94 @@ export default function ProjectBriefWizard({
               </div>
             </div>
 
-            <div>
-              <label
-                htmlFor={`${uid}-contact`}
-                className="block font-display text-sm font-semibold text-[#111317]"
-              >
-                {copy.contactLabel} *
-              </label>
-              <span id={`${uid}-contact-hint`} className="mt-1 mb-1.5 block text-xs text-[#555A64]">
-                {copy.contactHint}
-              </span>
-              <input
-                ref={contactRef}
-                id={`${uid}-contact`}
-                name="contact"
-                type="text"
-                required
-                minLength={3}
-                maxLength={160}
-                value={contact}
-                onChange={(e) => {
-                  setContact(e.target.value);
-                  if (touched.contact) validateSingleField("contact", e.target.value);
-                }}
-                onBlur={(e) => {
-                  setTouched((prev) => ({ ...prev, contact: true }));
-                  validateSingleField("contact", e.target.value);
-                }}
-                aria-invalid={fieldErrors.contact ? "true" : "false"}
-                aria-describedby={
-                  fieldErrors.contact
-                    ? `${uid}-contact-hint ${uid}-contact-error`
-                    : `${uid}-contact-hint`
-                }
-                className="field-input"
-              />
-              {fieldErrors.contact && (
-                <p id={`${uid}-contact-error`} className="mt-1.5 text-xs font-medium text-[#C93112]">
-                  {fieldErrors.contact}
-                </p>
-              )}
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor={`${uid}-email`}
+                  className="block font-display text-sm font-semibold text-[#111317]"
+                >
+                  {copy.emailLabel} *
+                </label>
+                <span id={`${uid}-email-hint`} className="mt-1 mb-1.5 block text-xs text-[#555A64]">
+                  {copy.emailHint}
+                </span>
+                <input
+                  ref={emailRef}
+                  id={`${uid}-email`}
+                  name="email"
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  required
+                  maxLength={160}
+                  pattern={EMAIL_HTML_PATTERN}
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (touched.email) validateSingleField("email", e.target.value);
+                  }}
+                  onBlur={(e) => {
+                    setTouched((prev) => ({ ...prev, email: true }));
+                    validateSingleField("email", e.target.value);
+                  }}
+                  aria-invalid={fieldErrors.email ? "true" : "false"}
+                  aria-describedby={
+                    fieldErrors.email
+                      ? `${uid}-email-hint ${uid}-email-error`
+                      : `${uid}-email-hint`
+                  }
+                  className="field-input"
+                />
+                {fieldErrors.email && (
+                  <p id={`${uid}-email-error`} className="mt-1.5 text-xs font-medium text-[#C93112]">
+                    {fieldErrors.email}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label
+                  htmlFor={`${uid}-phone`}
+                  className="block font-display text-sm font-semibold text-[#111317]"
+                >
+                  {copy.phoneLabel} *
+                </label>
+                <span id={`${uid}-phone-hint`} className="mt-1 mb-1.5 block text-xs text-[#555A64]">
+                  {copy.phoneHint}
+                </span>
+                <input
+                  ref={phoneRef}
+                  id={`${uid}-phone`}
+                  name="phone"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  required
+                  maxLength={32}
+                  pattern={PHONE_HTML_PATTERN}
+                  value={phone}
+                  onChange={(e) => {
+                    setPhone(e.target.value);
+                    if (touched.phone) validateSingleField("phone", e.target.value);
+                  }}
+                  onBlur={(e) => {
+                    setTouched((prev) => ({ ...prev, phone: true }));
+                    validateSingleField("phone", e.target.value);
+                  }}
+                  aria-invalid={fieldErrors.phone ? "true" : "false"}
+                  aria-describedby={
+                    fieldErrors.phone
+                      ? `${uid}-phone-hint ${uid}-phone-error`
+                      : `${uid}-phone-hint`
+                  }
+                  className="field-input"
+                />
+                {fieldErrors.phone && (
+                  <p id={`${uid}-phone-error`} className="mt-1.5 text-xs font-medium text-[#C93112]">
+                    {fieldErrors.phone}
+                  </p>
+                )}
+              </div>
             </div>
 
             <div>

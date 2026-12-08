@@ -40,6 +40,10 @@ describe("Swiss architectural design system & accessibility guards", () => {
 
     const wizard = readFileSync(resolve("src/components/islands/ProjectBriefWizard.tsx"), "utf8");
     expect(wizard).toContain("grid-cols-1 gap-2 sm:grid-cols-3");
+    expect(wizard).toContain('type="email"');
+    expect(wizard).toContain('autoComplete="email"');
+    expect(wizard).toContain('type="tel"');
+    expect(wizard).toContain('autoComplete="tel"');
   });
 
   it("implements HeaderNav with a native modal <dialog> mobile drawer and trilingual locale switcher", () => {

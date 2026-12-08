@@ -136,8 +136,10 @@ export interface UiCopy {
     nameLabel: string;
     nameHint: string;
     companyLabel: string;
-    contactLabel: string;
-    contactHint: string;
+    emailLabel: string;
+    emailHint: string;
+    phoneLabel: string;
+    phoneHint: string;
     messageLabel: string;
     messageHint: string;
     backBtn: string;
@@ -155,7 +157,8 @@ export interface UiCopy {
     errors: {
       services: string;
       fullName: string;
-      contact: string;
+      email: string;
+      phone: string;
       message: string;
       generic: string;
     };
@@ -400,8 +403,10 @@ export const UI_COPY: Record<Locale, UiCopy> = {
       nameLabel: "Ismingiz",
       nameHint: "Masalan: Azizbek Karimov",
       companyLabel: "Kompaniya yoki loyiha nomi (ixtiyoriy)",
-      contactLabel: "Telegram, telefon yoki email",
-      contactHint: "Masalan: +998 90 123 45 67 yoki @username",
+      emailLabel: "Email manzil",
+      emailHint: "Masalan: ism@kompaniya.uz",
+      phoneLabel: "Telefon raqami",
+      phoneHint: "Masalan: +998 90 123 45 67",
       messageLabel: "Loyiha haqida qisqacha",
       messageHint: "Asosiy maqsad, mavjud sayt yoki tizim haqida 1–3 jumla yozing",
       backBtn: "Orqaga",
@@ -420,7 +425,8 @@ export const UI_COPY: Record<Locale, UiCopy> = {
       errors: {
         services: "Iltimos, kamida bitta xizmatni tanlang.",
         fullName: "Iltimos, ismingizni kiriting (kamida 2 belgi).",
-        contact: "Iltimos, Telegram, telefon yoki email manzilingizni kiriting.",
+        email: "Iltimos, toʻgʻri email manzilini kiriting (masalan: ism@kompaniya.uz).",
+        phone: "Iltimos, toʻgʻri telefon raqamini kiriting (masalan: +998 90 123 45 67).",
         message: "Iltimos, loyiha haqida qisqacha izoh yozing (10–2000 belgi).",
         generic: "Yuborishda texnik xatolik yuz berdi. Iltimos, qayta urinib koʻring yoki Telegram orqali yozing.",
       },
@@ -681,8 +687,10 @@ export const UI_COPY: Record<Locale, UiCopy> = {
       nameLabel: "Ваше имя",
       nameHint: "Например: Азизбек Каримов",
       companyLabel: "Компания или проект (необязательно)",
-      contactLabel: "Telegram, телефон или email",
-      contactHint: "Например: +998 90 123 45 67 или @username",
+      emailLabel: "Email",
+      emailHint: "Например: name@company.uz",
+      phoneLabel: "Номер телефона",
+      phoneHint: "Например: +998 90 123 45 67",
       messageLabel: "Коротко о задаче",
       messageHint: "Опишите цель, текущий сайт или процессы в 1–3 предложениях",
       backBtn: "Назад",
@@ -701,7 +709,8 @@ export const UI_COPY: Record<Locale, UiCopy> = {
       errors: {
         services: "Выберите минимум одну услугу.",
         fullName: "Введите ваше имя (минимум 2 символа).",
-        contact: "Укажите Telegram, телефон или email для связи.",
+        email: "Введите корректный email (например: name@company.uz).",
+        phone: "Введите корректный номер телефона (например: +998 90 123 45 67).",
         message: "Добавьте краткое описание задачи (от 10 до 2000 символов).",
         generic: "Не удалось отправить форму. Повторите попытку или напишите напрямую в Telegram.",
       },
@@ -962,8 +971,10 @@ export const UI_COPY: Record<Locale, UiCopy> = {
       nameLabel: "Your Name",
       nameHint: "Example: Azizbek Karimov",
       companyLabel: "Company or Product (optional)",
-      contactLabel: "Telegram, Phone, or Email",
-      contactHint: "Example: +998 90 123 45 67 or @username",
+      emailLabel: "Email Address",
+      emailHint: "Example: name@company.com",
+      phoneLabel: "Phone Number",
+      phoneHint: "Example: +998 90 123 45 67",
       messageLabel: "Project Summary",
       messageHint: "Describe your goals, current site, or system requirements in 1–3 sentences",
       backBtn: "Back",
@@ -982,7 +993,8 @@ export const UI_COPY: Record<Locale, UiCopy> = {
       errors: {
         services: "Please select at least one service.",
         fullName: "Please enter your name (at least 2 characters).",
-        contact: "Please enter a valid Telegram handle, phone number, or email.",
+        email: "Please enter a valid email address (e.g. name@company.com).",
+        phone: "Please enter a valid phone number (e.g. +998 90 123 45 67).",
         message: "Please share a short project summary (10–2000 characters).",
         generic: "We could not submit your brief right now. Please try again or message us directly on Telegram.",
       },

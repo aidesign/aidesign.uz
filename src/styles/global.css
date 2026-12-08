@@ -295,14 +295,14 @@ dialog.mobile-drawer .drawer-panel {
   border-color: #111317;
 }
 
+.field-input:user-valid:not([aria-invalid="true"]) {
+  border-color: #1F6F4A;
+}
+
 .field-input:user-invalid,
 .field-input[aria-invalid="true"] {
   border-color: #C93112;
   background-color: #FFF7F5;
-}
-
-.field-input:user-valid {
-  border-color: #1F6F4A;
 }
 
 .sr-only-live {

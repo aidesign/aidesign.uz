@@ -145,7 +145,13 @@ async function run() {
   const badLead = await getText("/api/lead", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ fullName: "", contact: "", services: [], message: "" }),
+    body: JSON.stringify({
+      fullName: "",
+      email: "invalid",
+      phone: "d231d23d2d",
+      services: [],
+      message: "",
+    }),
   });
   assert.equal(badLead.status, 400, "Expected 400 for invalid lead submission");
 
@@ -155,7 +161,8 @@ async function run() {
     body: JSON.stringify({
       fullName: "Smoke Test Founder",
       company: "Andijan Tech",
-      contact: "+998 88 900 02 03",
+      email: "founder@andijantech.uz",
+      phone: "+998 88 900 02 03",
       services: ["odoo-erp", "seo-geo-aeo"],
       budgetBand: "$5,000 – $15,000",
       timeline: "1–2 months",
