@@ -29,6 +29,10 @@ export interface SeoMetadata {
   ogAlternateLocales: string[];
   ogType: "website" | "article";
   ogImage: string;
+  ogImageWidth: number;
+  ogImageHeight: number;
+  ogImageType: string;
+  ogImageAlt: string;
   alternates: AlternateLink[];
   noindex: boolean;
 }
@@ -50,10 +54,13 @@ export function buildSeoMetadata(input: SeoInput): SeoMetadata {
   const ogAlternateLocales = LOCALES.filter((l) => l !== input.locale).map(
     (l) => LOCALE_LABELS[l].og,
   );
-  const ogKey = (input.ogSlug || path.replace(/^\//, "").replace(/\//g, "-") || "home").replace(
-    /[^a-zA-Z0-9_-]/g,
-    "-",
-  );
+
+  const rawKey = input.ogSlug || path.replace(/^\//, "").replace(/\//g, "-") || "home";
+  const localeSuffix = `-${input.locale}`;
+  const strippedKey = rawKey.endsWith(localeSuffix)
+    ? rawKey.slice(0, -localeSuffix.length) || "home"
+    : rawKey;
+  const ogKey = strippedKey.replace(/[^a-zA-Z0-9_-]/g, "-");
 
   return {
     fullTitle,
@@ -63,7 +70,11 @@ export function buildSeoMetadata(input: SeoInput): SeoMetadata {
     ogLocale,
     ogAlternateLocales,
     ogType: input.ogType ?? "website",
-    ogImage: `${origin}/og/${ogKey}.svg?lang=${input.locale}`,
+    ogImage: `${origin}/og/${input.locale}/${ogKey}.png`,
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    ogImageType: "image/png",
+    ogImageAlt: fullTitle,
     alternates: getAlternateUrls(origin, path),
     noindex: Boolean(input.noindex),
   };

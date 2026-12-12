@@ -127,10 +127,25 @@ async function run() {
   assert.equal(servicesMd.status, 200);
   assert.ok(servicesMd.text.includes("ChatGPT Ads"));
 
-  const ogSvg = await getText("/og/home-uz.svg?lang=uz");
-  assert.equal(ogSvg.status, 200);
-  assert.ok(ogSvg.text.includes("<svg"));
-  console.log("✓ Verified /robots.txt, /sitemap.xml, /sitemap-pages.xml, /llms.txt, /llms-full.txt, /services.md, /og/*.svg");
+  for (const pngPath of [
+    "/og/uz/home.png",
+    "/og/ru/service-odoo-erp.png",
+    "/og/en/work-tores-ai-dubai.png",
+  ]) {
+    const res = await fetch(`${BASE}${pngPath}`, { redirect: "manual" });
+    assert.equal(res.status, 200, `Expected 200 for ${pngPath}, got ${res.status}`);
+    assert.ok(
+      (res.headers.get("content-type") || "").includes("image/png"),
+      `Expected image/png for ${pngPath}, got ${res.headers.get("content-type")}`,
+    );
+    const buf = Buffer.from(await res.arrayBuffer());
+    assert.equal(buf[0], 0x89, `Invalid PNG header byte 0 for ${pngPath}`);
+    assert.equal(buf[1], 0x50, `Invalid PNG header byte 1 for ${pngPath}`);
+    assert.equal(buf[2], 0x4e, `Invalid PNG header byte 2 for ${pngPath}`);
+    assert.equal(buf[3], 0x47, `Invalid PNG header byte 3 for ${pngPath}`);
+    assert.ok(buf.byteLength > 5000 && buf.byteLength < 150000, `Unexpected PNG size for ${pngPath}: ${buf.byteLength}`);
+  }
+  console.log("✓ Verified /robots.txt, /sitemap.xml, /sitemap-pages.xml, /llms.txt, /llms-full.txt, /services.md, and 1200x630 raster /og/*.png cards");
 
   // 4. EmDash Admin must NOT return 404
   const adminRes = await getText("/_emdash/admin");

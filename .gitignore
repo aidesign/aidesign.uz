@@ -3,6 +3,7 @@ node_modules/
 
 # Build & Framework artifacts
 dist/
+public/og/
 .astro/
 .wrangler/
 .emdash/

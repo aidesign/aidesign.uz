@@ -38,11 +38,47 @@ describe("SEO metadata & reciprocal hreflang", () => {
     expect(meta.canonical).toBe("https://aidesign.uz/en/services/seo-geo-aeo");
     expect(meta.ogLocale).toBe("en_US");
     expect(meta.ogAlternateLocales).toEqual(["uz_UZ", "ru_RU"]);
+    expect(meta.ogImage).toBe("https://aidesign.uz/og/en/en-services-seo-geo-aeo.png");
+    expect(meta.ogImageType).toBe("image/png");
+    expect(meta.ogImageWidth).toBe(1200);
+    expect(meta.ogImageHeight).toBe(630);
     expect(meta.alternates).toHaveLength(4);
     expect(meta.alternates.find((a) => a.hreflang === "en")?.href).toBe(meta.canonical);
     expect(meta.alternates.find((a) => a.hreflang === "x-default")?.href).toBe(
       "https://aidesign.uz/services/seo-geo-aeo",
     );
+
+    const homeUz = buildSeoMetadata({
+      origin: "https://aidesign.uz",
+      pathname: "/",
+      locale: "uz",
+      title: "AIdesign",
+      description: "IT agency in Andijan",
+      ogSlug: "home-uz",
+    });
+    expect(homeUz.ogImage).toBe("https://aidesign.uz/og/uz/home.png");
+    expect(homeUz.ogImage).not.toContain(".svg");
+    expect(homeUz.ogImage).not.toContain("?");
+
+    const serviceRu = buildSeoMetadata({
+      origin: "https://aidesign.uz",
+      pathname: "/ru/services/odoo-erp",
+      locale: "ru",
+      title: "Odoo ERP",
+      description: "Odoo ERP",
+      ogSlug: "service-odoo-erp",
+    });
+    expect(serviceRu.ogImage).toBe("https://aidesign.uz/og/ru/service-odoo-erp.png");
+
+    const layout = readFileSync(resolve("src/layouts/BaseLayout.astro"), "utf8");
+    const emdashHeadIdx = layout.indexOf("<EmDashHead");
+    const ogWidthIdx = layout.indexOf('property="og:image:width"');
+    const ogTypeIdx = layout.indexOf('property="og:image:type"');
+    expect(emdashHeadIdx).toBeGreaterThan(-1);
+    expect(ogWidthIdx).toBeGreaterThan(emdashHeadIdx);
+    expect(ogTypeIdx).toBeGreaterThan(emdashHeadIdx);
+    expect(layout).toContain('property="og:image:secure_url"');
+    expect(layout).toContain('name="twitter:image:alt"');
   });
 });
 
